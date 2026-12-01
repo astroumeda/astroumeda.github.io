@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宇宙再電離と銀河形成</title>
+<style>
+  :root {
+    --bg: #04050b;
+    --fg: #eef1fb;
+    --sub: #a9b4cf;
+    --acc: #7fd0ff;
+    --card: rgba(8, 10, 24, 0.64);
+    --line: rgba(160, 180, 230, 0.22);
+    --dm: #a070ff;
+    --plasma: #ff9a4d;
+    --hi: #ff7a30;
+    --hii: #5ab4ff;
+    --gal: #fff6e6;
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased; }
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #app canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+  #plasma { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(255,160,80,.55), rgba(160,60,20,.38) 60%, rgba(60,15,5,.3)); }
+
+  .chip { position: absolute; top: 16px; left: 16px; padding: 6px 12px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card); backdrop-filter: blur(6px); font-size: 13px; color: var(--sub); }
+  .chip b { color: var(--fg); font-weight: 600; margin-left: 6px; }
+
+  .lang { position: absolute; top: 16px; right: 16px; display: flex; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); backdrop-filter: blur(6px); overflow: hidden; }
+  .lang button { background: none; border: 0; color: var(--sub); font: inherit; font-size: 12px; padding: 6px 12px; cursor: pointer; }
+  .lang button.on { background: rgba(127,208,255,.22); color: var(--fg); font-weight: 600; }
+  .legend { position: absolute; top: 56px; right: 16px; padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--card); backdrop-filter: blur(6px); font-size: 12px; min-width: 150px; }
+  .legend > div[data-k] { display: flex; align-items: center; gap: 8px; margin: 3px 0; transition: opacity .5s; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .legend .off { opacity: .28; }
+  .gauge { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: none; }
+  .gauge.show { display: block; }
+  .bar { position: relative; height: 10px; border-radius: 5px; background: rgba(90,180,255,.35); overflow: hidden; margin: 6px 0 4px; }
+  .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--hi); }
+  .gauge input { width: 100%; accent-color: var(--acc); margin: 6px 0 0; }
+  .gauge small { color: var(--sub); }
+
+  .card { position: absolute; left: 24px; bottom: 76px; max-width: 470px; padding: 18px 20px 16px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card); backdrop-filter: blur(8px);
+    transition: opacity .45s, transform .45s; }
+  .card.hide { opacity: 0; transform: translateY(8px); }
+  .card .step { font-size: 12px; letter-spacing: .12em; color: var(--acc); }
+  .card h2 { margin: 6px 0 2px; font-size: 26px; line-height: 1.3; font-weight: 700; }
+  .card .en { font-size: 12px; color: var(--sub); margin-bottom: 10px; }
+  .card p { margin: 0; font-size: 15px; line-height: 1.75; }
+  .card ul { margin: 0; padding-left: 1.1em; font-size: 15px; line-height: 1.8; }
+  .card em { font-style: normal; color: var(--acc); font-weight: 600; }
+
+  .nav { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .nav button { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 999px;
+    height: 34px; min-width: 34px; padding: 0 12px; font-size: 14px; cursor: pointer; backdrop-filter: blur(6px); }
+  .nav button:hover { border-color: var(--acc); }
+  .dots { display: flex; gap: 6px; padding: 0 4px; }
+  .dots button { width: 10px; min-width: 10px; height: 10px; padding: 0; border-radius: 50%; background: rgba(200,210,240,.25); border: 0; position: relative; overflow: hidden; }
+  .dots button.on { background: rgba(127,208,255,.35); width: 34px; border-radius: 5px; }
+  .dots button.on span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); }
+  .hint { position: absolute; right: 16px; bottom: 24px; font-size: 11px; color: var(--sub); opacity: .7; }
+
+  #dim { position: absolute; inset: 0; pointer-events: none; background: rgba(3,4,10,.62); opacity: 0; transition: opacity .8s; }
+  #dim.on { opacity: 1; }
+  .legend.gone { opacity: 0; pointer-events: none; }
+  .legend { transition: opacity .5s; }
+  .panel { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); width: min(980px, calc(100% - 32px));
+    max-height: calc(100% - 300px); overflow: auto; opacity: 0; pointer-events: none; transition: opacity .6s; }
+  .panel.on { opacity: 1; pointer-events: auto; }
+  .gal { display: grid; grid-template-columns: 1fr 1fr 1.9fr 1fr 1fr; gap: 10px; }
+  .gal figure { margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .gal a { display: block; color: inherit; text-decoration: none; }
+  .gal img { display: block; width: 100%; height: 140px; object-fit: cover; }
+  .gal .wide img { background: #000; object-fit: contain; }
+  .gal figcaption { padding: 7px 9px 8px; font-size: 12.5px; line-height: 1.4; }
+  .gal .cr { display: block; margin-top: 4px; font-size: 10.5px; line-height: 1.35; color: var(--sub); }
+  .gal-note { margin-top: 6px; font-size: 10.5px; color: var(--sub); text-align: right; }
+  .flow { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: stretch; }
+  .flow .boxes, .flow .chart { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 14px; backdrop-filter: blur(6px); }
+  .boxes { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto; gap: 8px 10px; align-items: center; font-size: 13px; }
+  .bx { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: rgba(255,255,255,.03); line-height: 1.45; }
+  .bx b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .bx small { color: var(--sub); font-size: 11.5px; }
+  .bx.obs b { color: #ffd27a; } .bx.sim b { color: #c7a2ff; } .bx.res { grid-column: 1 / 4; text-align: center; border-color: rgba(127,208,255,.5); }
+  .bx.res b { color: var(--acc); } .bx.stat { grid-column: 1 / 4; }
+  .bx { display: flex; gap: 9px; align-items: flex-start; }
+  .bx.stat { display: block; } .bx .hd { display: flex; gap: 9px; align-items: flex-start; }
+  .bx.res { justify-content: center; text-align: left; }
+  .ic { width: 26px; height: 26px; flex: none; margin-top: 1px; }
+  .bx.obs .ic { color: #ffd27a; } .bx.sim .ic { color: #c7a2ff; } .bx.stat .ic { color: #9fe3c8; } .bx.res .ic { color: var(--acc); }
+  .bx.stat b { color: #9fe3c8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border: 1px solid rgba(159,227,200,.35);
+    border-radius: 999px; font-size: 12px; background: rgba(159,227,200,.07); }
+  .ic.s { width: 16px; height: 16px; margin: 0; color: #9fe3c8; }
+  .arr { color: var(--acc); font-size: 18px; text-align: center; }
+  .arr.full { grid-column: 1 / 4; line-height: 1; margin: -2px 0; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .tag { font-size: 11px; color: var(--sub); }
+  @media (max-width: 860px) {
+    .gal { grid-template-columns: repeat(2, 1fr); }
+    .gal .wide { grid-column: 1 / 3; }
+    .gal img { height: 96px; }
+    .flow { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .panel { top: 52px; width: calc(100% - 24px); max-height: calc(100% - 420px); }
+    .gal { gap: 8px; } .gal img { height: 78px; } .gal figcaption { font-size: 11px; padding: 5px 7px; } .gal .cr { font-size: 9.5px; }
+    .flow .chart { display: none; } .boxes { font-size: 11.5px; } .bx b { font-size: 12.5px; } .ic { width: 20px; height: 20px; } .chips span { font-size: 10.5px; padding: 2px 7px 2px 5px; } .ic.s { width: 13px; height: 13px; }
+    .card { left: 12px; right: 12px; bottom: 62px; max-width: none; padding: 14px 14px 12px; }
+    .card h2 { font-size: 20px; }
+    .card p, .card ul { font-size: 13.5px; line-height: 1.65; }
+    .legend { top: 52px; left: 12px; right: auto; min-width: 0; font-size: 11px; padding: 8px 10px; }
+    .chip { left: 12px; top: 12px; font-size: 12px; max-width: calc(100% - 150px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+    .lang { top: 12px; right: 12px; }
+    .hint { display: none; }
+    .nav { bottom: 12px; gap: 6px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="plasma"></div>
+  <div class="chip"><span data-i="age"></span><b id="age">—</b></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-lang="ja">日本語</button><button data-lang="en">EN</button>
+  </div>
+
+  <div class="legend" id="legend">
+    <div data-k="plasma"><i style="background:var(--plasma)"></i><span data-i="plasma"></span></div>
+    <div data-k="dm"><i style="background:var(--dm)"></i><span data-i="dm"></span></div>
+    <div data-k="hi"><i style="background:var(--hi)"></i><span data-i="hi"></span></div>
+    <div data-k="hii"><i style="background:var(--hii)"></i><span data-i="hii"></span></div>
+    <div data-k="gal"><i style="background:var(--gal);box-shadow:0 0 6px #fff"></i><span data-i="gal"></span></div>
+    <div data-k="agn"><i style="background:#f0a0ff;box-shadow:0 0 6px #f0a0ff"></i><span data-i="agn"></span></div>
+    <div data-k="ph"><i style="background:#fff2b0;box-shadow:0 0 6px #fff2b0"></i><span data-i="ph"></span></div>
+    <div class="gauge" id="gauge">
+      <span data-i="xhi"></span> x<sub>HI</sub> <b id="xhi">1.00</b>
+      <div class="bar"><span id="xhibar" style="width:100%"></span></div>
+      <input id="slider" type="range" min="0" max="1" step="0.001" value="0">
+      <small data-i="drag"></small>
+    </div>
+  </div>
+
+  <div id="dim"></div>
+  <div class="panel" id="panel"></div>
+  <div class="card" id="card"></div>
+
+  <div class="nav">
+    <button id="prev">‹</button>
+    <div class="dots" id="dots"></div>
+    <button id="play">❚❚</button>
+    <button id="next">›</button>
+  </div>
+  <div class="hint" data-i="rotate"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ------------------------------------------------------------ helpers
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry32(20261201);
+function gauss() { let u = 0; while (u === 0) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); }
+function randDir() { const z = 2 * rand() - 1, t = 2 * Math.PI * rand(), r = Math.sqrt(1 - z * z); return [r * Math.cos(t), r * Math.sin(t), z]; }
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+function dist(a, b) { const dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2]; return Math.sqrt(dx * dx + dy * dy + dz * dz); }
+function pickCum(cum) { const x = rand() * cum[cum.length - 1]; let lo = 0, hi = cum.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < x) lo = m + 1; else hi = m; } return lo; }
+
+// ------------------------------------------------------------ build a toy cosmic web
+const L = 120, LY = 0.62 * L;
+const NH = 72;
+const nodes = [];
+for (let tries = 0; nodes.length < NH && tries < 30000; tries++) {
+  const p = [(rand() - .5) * L, (rand() - .5) * LY, (rand() - .5) * L];
+  if (nodes.every(n => dist(n.p, p) > 11)) nodes.push({ p, m: Math.pow(10, 2 * Math.pow(rand(), 3)) });
+}
+nodes.sort((a, b) => b.m - a.m);
+nodes.forEach((n, i) => {
+  n.rank = i / (nodes.length - 1);
+  n.r = 1.0 * Math.cbrt(n.m) + 0.6;
+  const k = n.m > 30 ? 5 : n.m > 8 ? 3 : n.m > 3 ? 2 : 1;
+  n.subs = [];
+  for (let j = 0; j < k; j++) {
+    if (k === 1) { n.subs.push([0, 0, 0]); continue; }
+    const d = randDir(), s = n.r * (2.4 + 2.2 * rand());
+    n.subs.push([d[0] * s, d[1] * s, d[2] * s]);
+  }
+  n.t0 = 0.04 + 0.5 * n.rank;                                    // when it starts ionizing
+  n.R = 10 + 28 * Math.pow(1 - n.rank, 1.3) + 3 * Math.cbrt(n.m); // final bubble radius
+});
+// filaments: each node to its 3 nearest neighbours
+const edges = [], seen = new Set();
+nodes.forEach((n, i) => {
+  nodes.map((o, j) => [j, dist(n.p, o.p)]).filter(e => e[0] !== i && e[1] < 44)
+    .sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([j, d]) => {
+      const key = i < j ? i + '-' + j : j + '-' + i;
+      if (!seen.has(key)) { seen.add(key); edges.push({ a: i, b: j, len: d }); }
+    });
+});
+
+const small = innerWidth < 700;
+const N = small ? 70000 : 140000;
+const aInit = new Float32Array(3 * N), aFinal = new Float32Array(3 * N), aSub = new Float32Array(3 * N);
+const aBri = new Float32Array(N), aThr = new Float32Array(N);
+const haloCum = [], filCum = [];
+nodes.reduce((s, n) => (haloCum.push(s + Math.pow(n.m, 0.8)), s + Math.pow(n.m, 0.8)), 0);
+edges.reduce((s, e) => { const w = e.len * Math.sqrt(nodes[e.a].m + nodes[e.b].m); filCum.push(s + w); return s + w; }, 0);
+const nHalo = Math.floor(0.28 * N), nFil = Math.floor(0.47 * N);
+for (let i = 0; i < N; i++) {
+  let f, s = [0, 0, 0], b;
+  if (i < nHalo) {
+    const n = nodes[pickCum(haloCum)], k = n.subs.length;
+    s = n.subs[Math.floor(rand() * k)];
+    const rs = (k > 1 ? 0.65 : 1) * n.r * 0.6;
+    f = [n.p[0] + gauss() * rs, n.p[1] + gauss() * rs, n.p[2] + gauss() * rs]; b = 1.0;
+  } else if (i < nHalo + nFil) {
+    const e = edges[pickCum(filCum)], A = nodes[e.a].p, B = nodes[e.b].p, t = rand();
+    const sg = 0.8 + 0.5 * Math.sin(Math.PI * t);
+    f = [lerp(A[0], B[0], t) + gauss() * sg, lerp(A[1], B[1], t) + gauss() * sg, lerp(A[2], B[2], t) + gauss() * sg]; b = 0.75;
+  } else {
+    f = [(rand() - .5) * L, (rand() - .5) * LY, (rand() - .5) * L]; b = 0.42;
+  }
+  const d = 7.5;
+  aFinal.set(f, 3 * i); aSub.set(s, 3 * i);
+  aInit.set([f[0] + s[0] + gauss() * d, f[1] + s[1] + gauss() * d, f[2] + s[2] + gauss() * d], 3 * i);
+  aBri[i] = b * (0.75 + 0.5 * rand());
+  // ionization time: earliest moment any bubble reaches this particle
+  let thr = 0.86 + 0.13 * rand();
+  const wob = 1 + 0.2 * (Math.sin(0.11 * f[0] + 1.3) * Math.sin(0.13 * f[1] + 0.7) * Math.sin(0.09 * f[2] + 2.1)
+            + 0.6 * Math.sin(0.23 * f[0] - 0.19 * f[2]) * Math.cos(0.21 * f[1])) + 0.04 * gauss();
+  for (const n of nodes) {
+    const dd = dist(f, n.p) * wob;
+    if (dd < n.R) { const u = n.t0 + (1 - n.t0) * dd / n.R; if (u < thr) thr = u; }
+  }
+  aThr[i] = thr;
+}
+const thrSorted = Float32Array.from(aThr).sort();
+// map 'fraction ionized so far' q -> reionization parameter, so x_HI falls steadily in time
+function rq(q) { return q <= 0 ? 0 : q >= 1 ? 1 : thrSorted[Math.floor(q * (N - 1))] + 1e-4; }
+function xHI(u) { let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; if (thrSorted[m] <= u) lo = m + 1; else hi = m; } return 1 - lo / N; }
+
+// ------------------------------------------------------------ three.js scene
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x04050b);
+app.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 2000);
+camera.position.set(30, 38, 128);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+
+const U = {
+  uScale: { value: 1 }, uGrowth: { value: 0 }, uPlasma: { value: 1 }, uGas: { value: 0 },
+  uStars: { value: 0 }, uMerge: { value: 0 }, uReion: { value: 0 }, uTime: { value: 0 },
+  uPR: { value: renderer.getPixelRatio() }, uSize: { value: small ? 3.4 : 2.8 },
+};
+
+const gGas = new THREE.BufferGeometry();
+gGas.setAttribute('position', new THREE.BufferAttribute(aFinal, 3));
+gGas.setAttribute('aInit', new THREE.BufferAttribute(aInit, 3));
+gGas.setAttribute('aSub', new THREE.BufferAttribute(aSub, 3));
+gGas.setAttribute('aBri', new THREE.BufferAttribute(aBri, 1));
+gGas.setAttribute('aThr', new THREE.BufferAttribute(aThr, 1));
+const matGas = new THREE.ShaderMaterial({
+  uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uScale, uGrowth, uPlasma, uGas, uMerge, uReion, uPR, uSize;
+    attribute vec3 aInit, aSub; attribute float aBri, aThr;
+    varying vec3 vCol; varying float vA;
+    void main() {
+      vec3 p = mix(aInit, position + aSub * (1.0 - uMerge), uGrowth) * uScale;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float ion = smoothstep(aThr - 0.006, aThr + 0.012, uReion);
+      float dt = uReion - aThr;
+      float front = (dt > -0.006 && uReion < 0.999) ? exp(-max(dt, 0.0) / 0.035) * smoothstep(-0.006, 0.0, dt) : 0.0;
+      gl_PointSize = uSize * uPR * (110.0 / -mv.z) * (1.0 + 0.8 * front);
+      vec3 dm = vec3(0.55, 0.33, 1.0);
+      vec3 gas = mix(vec3(1.0, 0.40, 0.14), vec3(0.28, 0.58, 1.0), ion) + vec3(0.45, 0.9, 1.0) * front * 1.1;
+      vec3 c = mix(dm, gas, uGas * 0.88);
+      c = mix(c, vec3(1.0, 0.58, 0.28), pow(uPlasma, 1.6));
+      // denser regions stand out more once structure has grown
+      float contrast = mix(0.75, aBri, smoothstep(0.1, 0.8, uGrowth));
+      vCol = c; vA = contrast * mix(0.55, 0.6 - 0.36 * ion + 0.3 * front, uGas) * smoothstep(7.0, 26.0, -mv.z);
+      gl_PointSize = min(gl_PointSize, 9.0 * uPR);
+    }`,
+  fragmentShader: `
+    varying vec3 vCol; varying float vA;
+    void main() {
+      vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0;
+      if (r2 > 1.0) discard;
+      gl_FragColor = vec4(vCol, (1.0 - r2) * vA);
+    }`,
+});
+scene.add(new THREE.Points(gGas, matGas));
+scene.traverse(o => { o.frustumCulled = false; });
+
+// galaxies (one per sub-clump, merge into the halo centre)
+const st = [];
+nodes.forEach((n, i) => n.subs.forEach((s, j) => st.push({ p: n.p, s, rank: n.rank, m: n.m / n.subs.length, agn: i < 5 && j === 0 ? 1 : 0 })));
+const NSt = st.length;
+const sPos = new Float32Array(3 * NSt), sSub = new Float32Array(3 * NSt), sRank = new Float32Array(NSt), sMass = new Float32Array(NSt), sAgn = new Float32Array(NSt);
+st.forEach((o, i) => { sPos.set(o.p, 3 * i); sSub.set(o.s, 3 * i); sRank[i] = o.rank; sMass[i] = o.m; sAgn[i] = o.agn; });
+const gSt = new THREE.BufferGeometry();
+gSt.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+gSt.setAttribute('aSub', new THREE.BufferAttribute(sSub, 3));
+gSt.setAttribute('aRank', new THREE.BufferAttribute(sRank, 1));
+gSt.setAttribute('aMass', new THREE.BufferAttribute(sMass, 1));
+gSt.setAttribute('aAgn', new THREE.BufferAttribute(sAgn, 1));
+const matSt = new THREE.ShaderMaterial({
+  uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uScale, uStars, uMerge, uReion, uTime, uPR;
+    attribute vec3 aSub; attribute float aRank, aMass, aAgn;
+    varying vec3 vCol; varying float vA;
+    void main() {
+      vec3 p = (position + aSub * (1.0 - uMerge)) * uScale;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float vis = smoothstep(aRank * 0.85, aRank * 0.85 + 0.15, uStars);
+      float pulse = 1.0 + 0.15 * step(0.001, uReion) * step(uReion, 0.999) * sin(uTime * 5.0 + aRank * 40.0);
+      float ph = step(0.001, uReion) * (1.0 - smoothstep(0.9, 1.0, uReion));
+      gl_PointSize = (9.0 + 9.0 * pow(aMass, 0.45) + 10.0 * aAgn) * uPR * (110.0 / -mv.z) * pulse * (1.0 - 0.45 * ph);
+      vCol = mix(vec3(1.0, 0.96, 0.88), vec3(0.95, 0.62, 1.0), aAgn);
+      vA = vis * smoothstep(14.0, 34.0, -mv.z);
+    }`,
+  fragmentShader: `
+    varying vec3 vCol; varying float vA;
+    void main() {
+      vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0;
+      if (r2 > 1.0) discard;
+      float a = exp(-r2 * 14.0) + 0.28 * exp(-r2 * 3.0);
+      gl_FragColor = vec4(vCol, a * vA);
+    }`,
+});
+scene.add(new THREE.Points(gSt, matSt));
+
+// AGN jets
+const agnNodes = nodes.slice(0, 5).map(n => ({ n, ax: randDir() }));
+const jetPos = new Float32Array(agnNodes.length * 4 * 3);
+const gJet = new THREE.BufferGeometry(); gJet.setAttribute('position', new THREE.BufferAttribute(jetPos, 3));
+const matJet = new THREE.LineBasicMaterial({ color: 0xe8a0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+scene.add(new THREE.LineSegments(gJet, matJet));
+
+// ionizing photons: fast streaks shooting out from each galaxy, vanishing at its ionization front
+const PH = small ? 24 : 44;
+const NPh = nodes.length * PH;
+const phC = new Float32Array(6 * NPh), phD = new Float32Array(6 * NPh), phA = new Float32Array(6 * NPh), phE = new Float32Array(2 * NPh);
+nodes.forEach((n, i) => { for (let j = 0; j < PH; j++) { const k = i * PH + j, d = randDir(), ph = rand();
+  for (let e = 0; e < 2; e++) { const v = 2 * k + e; phC.set(n.p, 3 * v); phD.set(d, 3 * v); phA.set([ph, n.t0, n.R], 3 * v); phE[v] = e; } } });
+const gPh = new THREE.BufferGeometry();
+gPh.setAttribute('position', new THREE.BufferAttribute(phC, 3));
+gPh.setAttribute('aDir', new THREE.BufferAttribute(phD, 3));
+gPh.setAttribute('aP', new THREE.BufferAttribute(phA, 3));
+gPh.setAttribute('aEnd', new THREE.BufferAttribute(phE, 1));
+const matPh = new THREE.ShaderMaterial({
+  uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uScale, uReion, uTime;
+    attribute vec3 aDir, aP; attribute float aEnd;
+    varying float vA;
+    void main() {
+      float g = clamp((uReion - aP.y) / (1.0 - aP.y), 0.0, 1.0);
+      float R = aP.z * g * 1.03;
+      float f = fract(uTime * 0.85 + aP.x);
+      float head = f * R, len = min(9.0, 0.55 * R + 1.5);
+      float d = aEnd > 0.5 ? head : max(head - len, 0.0);
+      vec4 mv = modelViewMatrix * vec4((position + aDir * d) * uScale, 1.0);
+      gl_Position = projectionMatrix * mv;
+      vA = aEnd * step(0.001, g) * (1.0 - smoothstep(0.9, 1.0, uReion)) * smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.7, 1.0, f));
+    }`,
+  fragmentShader: `
+    varying float vA;
+    void main() { gl_FragColor = vec4(vec3(1.0, 0.86, 0.45) * 1.4, min(1.0, vA * 2.0)); }`,
+});
+scene.add(new THREE.LineSegments(gPh, matPh));
+
+// ------------------------------------------------------------ zoom-in galaxy (forms, lights up, emits photons)
+const gi = Math.max(6, nodes.findIndex((n, i) => i >= 6 && n.subs.length === 1 && n.m > 1.6));
+const galNode = nodes[gi];
+const G = { uGT: { value: 0 }, uColl: { value: 0 }, uStarF: { value: 0 }, uBH: { value: 0 }, uPhot: { value: 0 },
+            uVis: { value: 0 }, uIonR: { value: 0 }, uPR: U.uPR, uTime: U.uTime };
+const galaxy = new THREE.Group();
+galaxy.position.set(...galNode.p); galaxy.rotation.set(0.5, 0, 0.25); galaxy.visible = false;
+scene.add(galaxy);
+const diskPos = () => { const arm = rand() < 0.75; const r = -1.15 * Math.log(1 - rand() * 0.94);
+  const th = arm ? (rand() < 0.5 ? 0 : Math.PI) + 2.3 * Math.log(r + 0.25) + gauss() * 0.32 : rand() * 2 * Math.PI;
+  return [r, th, gauss() * 0.07 * (1 + 0.4 * r)]; };
+const ROT = `float rot(float r){ return 0.22 + 0.16 / (r + 0.5); }`;
+// gas
+const NGg = small ? 5000 : 9000;
+const ggD = new Float32Array(3 * NGg), ggC = new Float32Array(3 * NGg), ggR = new Float32Array(NGg);
+for (let i = 0; i < NGg; i++) { ggD.set(diskPos(), 3 * i); const d = randDir(), r = 7.5 * Math.cbrt(rand());
+  ggC.set([d[0] * r, d[1] * r * 0.8, d[2] * r], 3 * i); ggR[i] = rand(); }
+const gGg = new THREE.BufferGeometry();
+gGg.setAttribute('position', new THREE.BufferAttribute(ggC, 3));
+gGg.setAttribute('aDisk', new THREE.BufferAttribute(ggD, 3));
+gGg.setAttribute('aR', new THREE.BufferAttribute(ggR, 1));
+galaxy.add(new THREE.Points(gGg, new THREE.ShaderMaterial({
+  uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: ROT + `
+    uniform float uGT, uColl, uIonR, uVis, uPR;
+    attribute vec3 aDisk; attribute float aR;
+    varying vec3 vCol; varying float vA;
+    void main() {
+      float th = aDisk.y + uGT * rot(aDisk.x);
+      float rc = length(position.xz), tc = atan(position.z, position.x) + uGT * 0.12;
+      float e = smoothstep(0.0, 1.0, clamp(uColl * 1.5 - (rc / 7.5) * 0.5 - aR * 0.15, 0.0, 1.0));
+      float rr = mix(rc, aDisk.x, e), tt = mix(tc, th, e) + 2.6 * e * (1.0 - e), yy = mix(position.y, aDisk.z, e);
+      vec3 p = vec3(rr * cos(tt), yy, rr * sin(tt));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = min(2.0 * uPR * (110.0 / -mv.z) * 0.3, 6.0 * uPR);
+      float ion = 1.0 - smoothstep(uIonR * 7.5 - 0.8, uIonR * 7.5 + 0.01, length(p) + aR * 0.6);
+      vCol = mix(vec3(1.0, 0.42, 0.16), vec3(0.3, 0.62, 1.0), ion);
+      vA = uVis * (0.3 - 0.16 * e) * (0.6 + 0.4 * smoothstep(0.0, 1.5, length(p)));
+    }`,
+  fragmentShader: `varying vec3 vCol; varying float vA;
+    void main(){ vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0; if (r2 > 1.0) discard; gl_FragColor = vec4(vCol, (1.0 - r2) * vA); }`,
+})));
+// young stars
+const NSg = small ? 900 : 1600;
+const gsD = new Float32Array(3 * NSg), gsB = new Float32Array(NSg);
+for (let i = 0; i < NSg; i++) { const d = diskPos(); d[0] *= 0.8; gsD.set(d, 3 * i); gsB[i] = clamp(d[0] / 3.2 * 0.7 + rand() * 0.3); }
+const gGs = new THREE.BufferGeometry();
+gGs.setAttribute('position', new THREE.BufferAttribute(gsD, 3));
+gGs.setAttribute('aB', new THREE.BufferAttribute(gsB, 1));
+galaxy.add(new THREE.Points(gGs, new THREE.ShaderMaterial({
+  uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: ROT + `
+    uniform float uGT, uStarF, uVis, uPR, uTime;
+    attribute float aB;
+    varying float vA;
+    void main() {
+      float th = position.y + uGT * rot(position.x);
+      vec3 p = vec3(position.x * cos(th), position.z, position.x * sin(th));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float born = smoothstep(aB, aB + 0.06, uStarF);
+      float flash = exp(-max(uStarF - aB, 0.0) * 25.0) * born;
+      gl_PointSize = uPR * (3.0 + 6.0 * flash) * (0.8 + 0.4 * sin(uTime * 3.0 + aB * 90.0));
+      vA = uVis * born * (0.8 + flash);
+    }`,
+  fragmentShader: `varying float vA;
+    void main(){ vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0; if (r2 > 1.0) discard;
+      gl_FragColor = vec4(vec3(0.78, 0.88, 1.0), (exp(-r2 * 5.0)) * vA); }`,
+})));
+// central black hole + accretion disk
+const NBh = 700;
+const bhP = new Float32Array(3 * NBh);
+for (let i = 0; i < NBh; i++) bhP.set([0.12 + 0.5 * Math.pow(rand(), 1.5), rand() * 6.283, gauss() * 0.012], 3 * i);
+const gBh = new THREE.BufferGeometry(); gBh.setAttribute('position', new THREE.BufferAttribute(bhP, 3));
+galaxy.add(new THREE.Points(gBh, new THREE.ShaderMaterial({
+  uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uGT, uBH, uVis, uPR;
+    varying vec3 vCol; varying float vA;
+    void main() {
+      float r = position.x, th = position.y + uGT * 1.6 / pow(r, 1.5) * 0.25;
+      vec3 p = vec3(r * cos(th), position.z, r * sin(th));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = 3.2 * uPR;
+      float h = 1.0 - smoothstep(0.12, 0.62, r);
+      vCol = mix(vec3(0.75, 0.45, 1.0), vec3(1.0, 0.95, 1.0), h);
+      vA = uVis * uBH * (0.4 + 0.6 * h);
+    }`,
+  fragmentShader: `varying vec3 vCol; varying float vA;
+    void main(){ vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0; if (r2 > 1.0) discard; gl_FragColor = vec4(vCol, (1.0 - r2) * vA); }`,
+})));
+// photon streaks from stars and the accretion disk
+const NPg = small ? 220 : 380;
+const gpO = new Float32Array(6 * NPg), gpD = new Float32Array(6 * NPg), gpA = new Float32Array(6 * NPg), gpE = new Float32Array(2 * NPg);
+for (let k = 0; k < NPg; k++) {
+  const bh = k % 4 === 0, si = Math.floor(rand() * NSg);
+  const o = bh ? [0.25, rand() * 6.283, 0] : [gsD[3 * si], gsD[3 * si + 1], gsD[3 * si + 2]];
+  const d = randDir(), ph = rand(), b = bh ? -1 : gsB[si];
+  for (let e = 0; e < 2; e++) { const v = 2 * k + e; gpO.set(o, 3 * v); gpD.set(d, 3 * v); gpA.set([ph, b, 0.7 + 0.6 * rand()], 3 * v); gpE[v] = e; }
+}
+const gGp = new THREE.BufferGeometry();
+gGp.setAttribute('position', new THREE.BufferAttribute(gpO, 3));
+gGp.setAttribute('aDir', new THREE.BufferAttribute(gpD, 3));
+gGp.setAttribute('aP', new THREE.BufferAttribute(gpA, 3));
+gGp.setAttribute('aEnd', new THREE.BufferAttribute(gpE, 1));
+galaxy.add(new THREE.LineSegments(gGp, new THREE.ShaderMaterial({
+  uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: ROT + `
+    uniform float uGT, uPhot, uStarF, uBH, uVis, uTime;
+    attribute vec3 aDir, aP; attribute float aEnd;
+    varying float vA;
+    void main() {
+      float th = position.y + uGT * rot(position.x);
+      vec3 o = vec3(position.x * cos(th), position.z, position.x * sin(th));
+      float f = fract(uTime * 0.7 * aP.z + aP.x);
+      float head = f * 10.0, d = aEnd > 0.5 ? head : max(head - 2.2, 0.0);
+      vec4 mv = modelViewMatrix * vec4(o + aDir * d, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float src = aP.y < 0.0 ? uBH : smoothstep(aP.y + 0.05, aP.y + 0.15, uStarF);
+      vA = aEnd * uVis * uPhot * src * smoothstep(0.0, 0.05, f) * (1.0 - smoothstep(0.55, 1.0, f));
+    }`,
+  fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(vec3(1.0, 0.93, 0.62), vA); }`,
+})));
+
+// ------------------------------------------------------------ chapters
+const CH = [
+  { dur: 7, legend: ['plasma'], to: { ls: 0, growth: 0.05 },
+    ja: { age: '約138億年前', title: '宇宙の誕生',
+      body: '<p>宇宙は超高温・高密度の状態から生まれ、<em>膨張</em>を始めました。</p>' },
+    en: { age: '13.8 billion years ago', title: 'Birth of the Universe',
+      body: '<p>The Universe was born in an extremely hot, dense state and began to <em>expand</em>.</p>' } },
+  { dur: 9, legend: ['plasma', 'dm'], to: { growth: 0.45, plasma: 0.35 },
+    ja: { age: '誕生 〜 38万年', title: 'ダークマターが骨格をつくる',
+      body: '<p>目に見えない<em>ダークマター</em>が重力で少しずつ集まり、宇宙の「網の目」の種が育っていきます。</p>' },
+    en: { age: 'Birth – 380,000 yr', title: 'Dark matter builds the scaffolding',
+      body: '<p>Invisible <em>dark matter</em> slowly clumps together under gravity, seeding the cosmic web.</p>' } },
+  { dur: 8, legend: ['dm'], to: { plasma: 0, growth: 0.52 },
+    ja: { age: '約38万年（z≈1100）', title: '宇宙の晴れ上がり',
+      body: '<p>宇宙が冷え、陽子と電子が結びついて<em>中性水素</em>に（宇宙の再結合）。光がまっすぐ進めるようになり、星のない「暗黒時代」へ。</p>' },
+    en: { age: '~380,000 yr (z≈1100)', title: 'Recombination',
+      body: '<p>As the Universe cools, protons and electrons combine into <em>neutral hydrogen</em>. Light can now travel freely, and the starless “Dark Ages” begin.</p>' } },
+  { dur: 9, legend: ['dm', 'hi', 'gal', 'agn'], to: { growth: 1, gas: 1, stars: 1 },
+    fx(p, s) { s.stars = sstep(0.3, 1, p); },
+    ja: { age: '約1–2億年（z≈20–30）', title: '最初の星・ブラックホール・銀河',
+      body: '<p>ガス（<em>バリオン</em>）がダークマターの塊に落ち込み、最初の星やブラックホール、銀河が輝きはじめます。</p>' },
+    en: { age: '~100–200 Myr (z≈20–30)', title: 'First stars, black holes & galaxies',
+      body: '<p>Gas (<em>baryons</em>) falls into dark-matter clumps, and the first stars, black holes and galaxies light up.</p>' } },
+  { dur: 15, legend: ['hi', 'hii', 'gal', 'agn', 'ph'], to: {},
+    fx(p, s) { s.gal = sstep(0, 0.12, p) * (1 - sstep(0.9, 1, p)); s.coll = sstep(0.1, 0.5, p); s.starf = sstep(0.4, 0.75, p);
+      s.bh = sstep(0.5, 0.6, p); s.phot = sstep(0.6, 0.7, p) * (1 - sstep(0.92, 1, p)) ; s.ionr = sstep(0.66, 1.0, p) * 0.85; },
+    ja: { age: '約2–4億年（z≈20–12）', title: 'ズームイン：銀河の誕生',
+      body: '<p>ダークマターの塊の中で、ガスが<em>回転しながら円盤</em>に集まり、<em>星</em>が生まれ、中心では<em>ブラックホール</em>が成長します。やがて星やブラックホールの降着円盤から<em>電離光子</em>が飛び出し、周りのガスを電離しはじめます。</p>' },
+    en: { age: '~200–400 Myr (z≈20–12)', title: 'Zoom in: a galaxy is born',
+      body: '<p>Inside a dark-matter clump, gas <em>spirals down into a disk</em>, <em>stars</em> are born, and a <em>black hole</em> grows at the centre. Soon <em>ionizing photons</em> stream out of the stars and the black hole’s accretion disk, starting to ionize the surrounding gas.</p>' } },
+  { dur: 10, legend: ['dm', 'hi', 'gal'], to: { merge: 1 },
+    fx(p, s) { s.merge = sstep(0.2, 0.85, p); s.zoom = sstep(0, 0.2, p) * (1 - sstep(0.85, 1, p)); },
+    ja: { age: '〜数億年', title: '階層的構造形成',
+      body: '<p>小さな銀河が<em>合体を繰り返し</em>、大きな銀河へと育っていきます。大きなスケールの重力が、小さなスケールの天体をつくる流れです。</p>' },
+    en: { age: 'A few hundred Myr', title: 'Hierarchical structure formation',
+      body: '<p>Small galaxies <em>merge again and again</em> to build larger ones — gravity on large scales shaping objects on small scales.</p>' } },
+  { dur: 16, legend: ['hi', 'hii', 'gal', 'agn', 'ph'], gauge: true, to: { reion: 1 },
+    fx(p, s) { s.reion = rq(clamp((p - 0.06) / 0.88)); },
+    ja: { age: '約2–10億年（z≈15→6）', title: '宇宙再電離',
+      body: '<p>ところが<em>逆向き</em>の影響も。銀河やブラックホールの降着円盤が放つ<em>電離光子</em>が、周りの銀河間ガスの中性水素（橙）を電離（青）していきます。電離は銀河を中心に広がってつながり、やがて宇宙全体へ — 宇宙規模の“相転移”です。</p>' },
+    en: { age: '~0.2–1 Gyr (z≈15→6)', title: 'Cosmic reionization',
+      body: '<p>But influence also flows <em>the other way</em>. <em>Ionizing photons</em> from galaxies and black-hole accretion disks ionize the surrounding intergalactic neutral hydrogen (orange → blue). Ionized regions grow outward from galaxies, merge, and finally fill the Universe — a cosmic-scale “phase transition”.</p>' } },
+  { dur: 11, legend: ['hi', 'hii', 'gal', 'agn'], gauge: true, to: {},
+    fx(p, s) { s.reion = rq(0.5 + 0.5 * Math.cos(p * Math.PI * 2)); },
+    ja: { age: '再電離の時代', title: 'まだ解けていない謎',
+      body: '<ul><li>再電離は<em>いつ</em>始まり、どのように終わったのか？</li><li><em>何が</em>電離を進めたのか？ 銀河？ ブラックホール？</li><li>電離領域はどう広がり、つながったのか？</li></ul>' },
+    en: { age: 'Epoch of reionization', title: 'Open questions',
+      body: '<ul><li><em>When</em> did reionization begin, and how did it end?</li><li><em>What</em> drove it — galaxies? black holes?</li><li>How did ionized regions grow and connect?</li></ul>' } },
+  { dur: 13, legend: [], to: {}, dim: true, panel: 'gallery',
+    ja: { age: '観測：現在から過去へ', title: '大規模観測データ',
+      body: '<p><em>James Webb宇宙望遠鏡</em>は赤外線で初期宇宙のかすかな銀河をとらえ、<em>すばる望遠鏡</em>のHyper Suprime-Camは広い空を一度に撮影し、狭帯域フィルターを使って<em>Lyα輝線銀河</em>などの遠方銀河を大量に見つけ出します。分光観測で得られる<em>スペクトル</em>からは、ライマン・ブレイクやLyα輝線を手がかりに距離や性質を調べます。</p>' },
+    en: { age: 'Observing: from today into the past', title: 'Large observational datasets',
+      body: '<p>The <em>James Webb Space Telescope</em> captures faint galaxies of the early Universe in the infrared, while Subaru’s <em>Hyper Suprime-Cam</em> images huge areas of sky at once and, with narrow-band filters, uncovers large samples of distant galaxies such as <em>Lyα emitters</em>. <em>Spectra</em> then reveal their distances and properties through the Lyman break and the Lyα line.</p>' } },
+  { dur: 14, legend: [], to: {}, dim: true, panel: 'flow',
+    ja: { age: '観測 × 理論', title: 'ビッグデータ解析で迫る',
+      body: '<p>JWSTやすばる望遠鏡などが生み出す<em>ビッグデータ</em>を、<em>ベイズ推定</em>や<em>モンテカルロ計算</em>、<em>機械学習</em>などの統計解析を駆使して解析し、銀河形成・再電離の<em>シミュレーション</em>と比較。再電離が<em>いつ・どのように</em>進み、<em>何が</em>電離を担ったのかを、銀河の形成史と結びつけて解き明かそうとしています。</p>' },
+    en: { age: 'Observation × theory', title: 'Big-data analysis meets simulations',
+      body: '<p>We harness <em>big data</em> from JWST, Subaru and other telescopes, analyzing it with statistical tools such as <em>Bayesian inference</em>, <em>Monte Carlo methods</em> and <em>machine learning</em>, and compare the results with <em>simulations</em> of galaxy formation and reionization — to reveal <em>when and how</em> reionization unfolded and <em>what</em> drove it, together with the history of galaxy formation.</p>' } },
+];
+const GALLERY = [
+  { img: 'assets/jwst.jpg', pos: 'center 45%', src: 'https://commons.wikimedia.org/wiki/File:Webb_spacecraft_artist%27s_impression_(weic2204a).jpeg',
+    ja: 'James Webb宇宙望遠鏡（想像図）', en: 'James Webb Space Telescope (artist’s impression)',
+    cr: 'ESA/ATG medialab — CC BY 4.0' },
+  { img: 'assets/jwst_smacs0723.jpg', pos: 'center', src: 'https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg',
+    ja: 'JWSTのディープフィールド（SMACS 0723）', en: 'Webb’s First Deep Field (SMACS 0723)',
+    cr: 'NASA, ESA, CSA, and STScI — Public domain' },
+  { img: 'assets/jwst_z13_spectrum.jpg', pos: 'center', wide: true, src: 'https://commons.wikimedia.org/wiki/File:JADES-GS-z13-1_Spectrum_Graphic_(2025-116).jpg',
+    ja: '遠方銀河のスペクトル（JWST）', en: 'Spectrum of a distant galaxy (JWST)',
+    cr: 'JADES-GS-z13-1 (z=13.05), JWST/NIRSpec prism spectrum (plot cropped from the original graphic). Credit: NASA, ESA, CSA, S. Carniani (Scuola Normale Superiore), P. Jakobsen (Univ. of Copenhagen), J. Olmsted (STScI) — Public domain' },
+  { img: 'assets/subaru.jpg', pos: 'center 60%', src: 'https://commons.wikimedia.org/wiki/File:Subaru_Telescope._Mauna_Kea_Summit_(503947)_(21404240034).jpg',
+    ja: 'すばる望遠鏡（マウナケア山頂）', en: 'Subaru Telescope, Maunakea',
+    cr: 'Photo: Robert Linsdell — CC BY 2.0' },
+  { img: 'assets/subaru_himiko_lae.jpg', pos: 'center', src: 'https://commons.wikimedia.org/wiki/File:Pia17558.jpg',
+    ja: '遠方の巨大銀河の画像', en: 'A giant distant galaxy',
+    cr: '“Himiko” (z≈6.6); Spitzer, Hubble and Subaru composite. Credit: NASA/JPL-Caltech/STScI/NAOJ/Subaru — Public domain' },
+];
+const ic = (d, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  tele: ic('<path d="M3 11l11-5 2 4-11 5z"/><path d="M14 6l3-1.4 2 4L16 10"/><path d="M8 13.5L6 21M10 12.6l3 8.4"/>'),
+  sim: ic('<circle cx="6" cy="7" r="1.3"/><circle cx="12" cy="5" r="1"/><circle cx="18" cy="8" r="1.6"/><circle cx="9" cy="13" r="2.2"/><circle cx="16" cy="15" r="1.2"/><circle cx="6" cy="19" r="1"/><circle cx="14" cy="20" r="1.5"/><path d="M6 7l3 6 7 2M12 5l-3 8M18 8l-2 7-2 5"/>'),
+  stat: ic('<path d="M3 20h18"/><path d="M4 18c3 0 4-12 8-12s5 12 8 12"/><path d="M12 6v12" stroke-dasharray="2 2"/>'),
+  bayes: ic('<path d="M3 19h18"/><path d="M4 17c2.5 0 3.5-9 6-9s3.5 9 6 9"/><path d="M8 17c2 0 3-5 5-5s3 5 6 5" opacity=".6"/>', 'ic s'),
+  dice: ic('<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/>', 'ic s'),
+  ml: ic('<circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="4" r="1.6"/><circle cx="12" cy="20" r="1.6"/><circle cx="19" cy="12" r="1.6"/><path d="M6.4 6.6L10.6 11M6.4 17.4l4.2-4.4M6.5 5.5l4-1.2M6.5 18.5l4 1.2M13.4 12.6L17.6 12M13.2 5l4.6 6M13.2 19l4.6-6"/>', 'ic s'),
+  lf: ic('<path d="M4 4v16h16"/><path d="M6 7c3 1 6 3 8 7s3 5 5 5"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12" cy="11" r=".9" fill="currentColor"/><circle cx="16" cy="16.5" r=".9" fill="currentColor"/>', 'ic s'),
+  clus: ic('<circle cx="7" cy="8" r="1.2"/><circle cx="9" cy="10" r="1"/><circle cx="6" cy="11" r=".9"/><circle cx="16" cy="15" r="1.2"/><circle cx="18" cy="17" r="1"/><circle cx="15" cy="18" r=".9"/><circle cx="17" cy="6" r="1"/><circle cx="5" cy="18" r=".8"/>', 'ic s'),
+  spec: ic('<path d="M3 17h4l1-6 1 6h2l1.5-11L14 17h7"/>', 'ic s'),
+  hist: ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'),
+};
+function panelHTML(kind, lang) {
+  const J = lang === 'ja';
+  if (kind === 'gallery') {
+    return '<div class="gal">' + GALLERY.map(g => `<figure${g.wide ? ' class="wide"' : ''}><a href="${g.src}" target="_blank" rel="noopener">
+      <img src="${g.img}" alt="${g[lang]}" style="object-position:${g.pos}" loading="lazy">
+      <figcaption>${g[lang]}<span class="cr">${g.cr}</span></figcaption></a></figure>`).join('') + '</div>'
+      + `<div class="gal-note">${J ? '画像は Wikimedia Commons より（縮小して使用）。クリックで出典ページへ。' : 'Images via Wikimedia Commons (resized). Click for source and license.'}</div>`;
+  }
+  // flow diagram + schematic reionization history
+  const T = J ? {
+      obs: '観測データ', obsS: 'JWST・すばる / 撮像・分光', sim: 'シミュレーション', simS: '銀河形成・再電離・輻射輸送',
+      stat: '統計解析と比較', statS: '銀河の数・明るさ・空間分布・スペクトルを測定',
+      chips: ['ベイズ推定', 'MCMC・モンテカルロ計算', '機械学習', '光度関数', 'クラスタリング', 'スペクトル解析'],
+      res: '再電離史と銀河形成史', resS: 'いつ・どのように・何が電離したのか',
+      tag: '模式図（実データではありません）', xl: '赤方偏移 z', yl: '中性水素の割合 x<tspan baseline-shift="sub" font-size="9">HI</tspan>',
+      lo: '観測からの制限', ls: 'モデル' } : {
+      obs: 'Observations', obsS: 'JWST, Subaru / imaging & spectroscopy', sim: 'Simulations', simS: 'galaxy formation, reionization, radiative transfer',
+      stat: 'Statistical analysis & comparison', statS: 'measuring galaxy numbers, luminosities, clustering and spectra',
+      chips: ['Bayesian inference', 'MCMC / Monte Carlo', 'Machine learning', 'Luminosity functions', 'Clustering', 'Spectral analysis'],
+      res: 'Reionization & galaxy formation history', resS: 'when, how, and what ionized the Universe',
+      tag: 'Schematic illustration (not real data)', xl: 'Redshift z', yl: 'Neutral fraction x<tspan baseline-shift="sub" font-size="9">HI</tspan>',
+      lo: 'Observational constraints', ls: 'Model' };
+  const X = z => 40 + (15 - z) / 10 * 250, Y = x => 14 + (1 - x) * 130;
+  const model = z => 0.5 * (1 + Math.tanh((z - 7.6) / 1.1));
+  let band = '', line = '';
+  for (let z = 15; z >= 5; z -= 0.25) { line += (line ? 'L' : 'M') + X(z).toFixed(1) + ' ' + Y(model(z)).toFixed(1); }
+  let up = [], dn = [];
+  for (let z = 15; z >= 5; z -= 0.25) { up.push(X(z).toFixed(1) + ' ' + Y(0.5 * (1 + Math.tanh((z - 7.0) / 1.0))).toFixed(1));
+    dn.push(X(z).toFixed(1) + ' ' + Y(0.5 * (1 + Math.tanh((z - 8.2) / 1.2))).toFixed(1)); }
+  band = 'M' + up.join('L') + 'L' + dn.reverse().join('L') + 'Z';
+  const pts = [[5.7, .03, .03], [6.6, .2, .1], [7.3, .45, .15], [8.0, .62, .17], [9.0, .82, .14], [10.5, .93, .07]];
+  const P = pts.map(([z, x, e]) => `<line x1="${X(z)}" x2="${X(z)}" y1="${Y(x + e)}" y2="${Y(x - e)}" stroke="#ffd27a" stroke-width="1.2"/>
+    <circle cx="${X(z)}" cy="${Y(x)}" r="3.4" fill="#04050b" stroke="#ffd27a" stroke-width="1.5"/>`).join('');
+  const ticks = [6, 8, 10, 12, 14].map(z => `<line x1="${X(z)}" x2="${X(z)}" y1="144" y2="148" stroke="#a9b4cf"/><text x="${X(z)}" y="159" fill="#a9b4cf" font-size="10" text-anchor="middle">${z}</text>`).join('')
+    + [0, 0.5, 1].map(x => `<text x="34" y="${Y(x) + 3}" fill="#a9b4cf" font-size="10" text-anchor="end">${x}</text>`).join('');
+  const svg = `<svg viewBox="0 0 300 180" role="img" aria-label="${T.tag}">
+    <path d="${band}" fill="rgba(199,162,255,.22)"/><path d="${line}" fill="none" stroke="#c7a2ff" stroke-width="2"/>
+    <rect x="40" y="14" width="250" height="130" fill="none" stroke="rgba(160,180,230,.35)"/>${ticks}${P}
+    <text x="165" y="175" fill="#a9b4cf" font-size="10.5" text-anchor="middle">${T.xl}</text>
+    <text x="12" y="79" fill="#a9b4cf" font-size="10.5" text-anchor="middle" transform="rotate(-90 12 79)">${T.yl}</text>
+    <circle cx="56" cy="112" r="3" fill="#04050b" stroke="#ffd27a" stroke-width="1.5"/><text x="65" y="115" fill="#eef1fb" font-size="9.5">${T.lo}</text>
+    <line x1="50" x2="62" y1="128" y2="128" stroke="#c7a2ff" stroke-width="2"/><text x="65" y="131" fill="#eef1fb" font-size="9.5">${T.ls}</text>
+  </svg>`;
+  const I = ICONS;
+  return `<div class="flow"><div class="boxes">
+      <div class="bx obs">${I.tele}<div><b>${T.obs}</b><small>${T.obsS}</small></div></div><div class="arr">⇄</div>
+      <div class="bx sim">${I.sim}<div><b>${T.sim}</b><small>${T.simS}</small></div></div>
+      <div class="arr full">↓</div>
+      <div class="bx stat"><div class="hd">${I.stat}<div><b>${T.stat}</b><small>${T.statS}</small></div></div>
+        <div class="chips">${T.chips.map((c, i) => `<span>${[I.bayes, I.dice, I.ml, I.lf, I.clus, I.spec][i]}${c}</span>`).join('')}</div></div>
+      <div class="arr full">↓</div>
+      <div class="bx res">${I.hist}<div><b>${T.res}</b><small>${T.resS}</small></div></div>
+    </div>
+    <div class="chart">${svg}<div class="tag">${T.tag}</div></div></div>`;
+}
+const UI = {
+  ja: { age: '宇宙年齢', plasma: '高温プラズマ', dm: 'ダークマター', hi: '中性水素ガス', hii: '電離した水素',
+        gal: '銀河・星', agn: 'ブラックホール', ph: '電離光子', xhi: '中性水素の割合', drag: '← ドラッグして再電離を進める',
+        rotate: 'ドラッグで回転', prev: '前へ', next: '次へ', play: '再生/一時停止', slider: '再電離の進み具合',
+        doc: '宇宙再電離と銀河形成' },
+  en: { age: 'Cosmic age', plasma: 'Hot plasma', dm: 'Dark matter', hi: 'Neutral hydrogen', hii: 'Ionized hydrogen',
+        gal: 'Galaxies / stars', agn: 'Black holes', ph: 'Ionizing photons', xhi: 'Neutral fraction', drag: '← Drag to advance reionization',
+        rotate: 'Drag to rotate', prev: 'Previous', next: 'Next', play: 'Play / pause', slider: 'Reionization progress',
+        doc: 'Cosmic Reionization & Galaxy Formation' },
+};
+const INIT = { ls: Math.log(0.025), growth: 0, plasma: 1, gas: 0, stars: 0, merge: 0, reion: 0, zoom: 0, gal: 0, coll: 0, starf: 0, bh: 0, phot: 0, ionr: 0 };
+const starts = []; { let s = { ...INIT }; for (const c of CH) { starts.push(s); s = { ...s, ...c.to }; } }
+
+function stateAt(ci, p) {
+  const a = starts[ci], b = { ...a, ...CH[ci].to }, e = sstep(0, 1, p), s = {};
+  for (const k in a) s[k] = lerp(a[k], b[k], e);
+  s.zoom = 0; s.gal = 0; s.coll = 0; s.starf = 0; s.bh = 0; s.phot = 0; s.ionr = 0;
+  if (CH[ci].fx) CH[ci].fx(p, s);
+  return s;
+}
+
+// ------------------------------------------------------------ UI
+const $ = id => document.getElementById(id);
+const card = $('card'), dotsEl = $('dots'), slider = $('slider');
+const dots = CH.map((c, i) => { const b = document.createElement('button');
+  b.innerHTML = '<span></span>'; b.onclick = () => go(i); dotsEl.appendChild(b); return b; });
+let ci = 0, t = 0, playing = !/autoplay=0/.test(location.search), manualReion = null;
+const qLang = (location.search.match(/lang=(ja|en)/) || [])[1];
+let stored = null; try { stored = localStorage.getItem('reion-lang'); } catch (e) {}
+let lang = qLang || stored || (/^ja/i.test(navigator.language) ? 'ja' : 'en');
+function renderCard(fade) {
+  const c = CH[ci], T = c[lang];
+  const fill = () => {
+    const sub = lang === 'ja' ? `<div class="en">${c.en.title}</div>` : '<div class="en"></div>';
+    card.innerHTML = `<div class="step">${String(ci + 1).padStart(2, '0')} / ${String(CH.length).padStart(2, '0')}</div>
+      <h2>${T.title}</h2>${sub}${T.body}`;
+    card.classList.remove('hide');
+  };
+  if (fade) { card.classList.add('hide'); setTimeout(fill, 250); } else fill();
+  $('age').textContent = T.age;
+  const pn = $('panel');
+  if (c.panel) { pn.innerHTML = panelHTML(c.panel, lang); pn.classList.add('on'); } else pn.classList.remove('on');
+}
+function setLang(l) {
+  lang = l; try { localStorage.setItem('reion-lang', l); } catch (e) {}
+  const S = UI[lang];
+  document.documentElement.lang = lang; document.title = S.doc;
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = S[el.dataset.i]; });
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('prev').setAttribute('aria-label', S.prev); $('next').setAttribute('aria-label', S.next);
+  $('play').setAttribute('aria-label', S.play); slider.setAttribute('aria-label', S.slider);
+  dots.forEach((d, i) => d.setAttribute('aria-label', (i + 1) + '. ' + CH[i][lang].title));
+  renderCard(false);
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+function setCard() {
+  const c = CH[ci];
+  renderCard(true);
+  dots.forEach((d, i) => d.classList.toggle('on', i === ci));
+  document.querySelectorAll('#legend [data-k]').forEach(el => el.classList.toggle('off', !c.legend.includes(el.dataset.k)));
+  $('gauge').classList.toggle('show', !!c.gauge);
+  $('legend').classList.toggle('gone', !c.legend.length);
+  $('dim').classList.toggle('on', !!c.dim);
+}
+function go(i) { ci = (i + CH.length) % CH.length; t = 0; manualReion = null; setCard(); }
+$('prev').onclick = () => go(ci - 1);
+$('next').onclick = () => go(ci + 1);
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '❚❚' : '▶'; };
+$('play').textContent = playing ? '❚❚' : '▶';
+slider.addEventListener('input', () => { manualReion = rq(+slider.value); playing = false; $('play').textContent = '▶'; });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(ci + 1); if (e.key === 'ArrowLeft') go(ci - 1); });
+setLang(lang);
+setCard();
+
+// ------------------------------------------------------------ resize / visibility
+function resize() { const w = app.clientWidth, h = app.clientHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(app); resize();
+let visible = true;
+new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(app);
+document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
+
+// ------------------------------------------------------------ loop
+const clock = new THREE.Clock();
+const target = new THREE.Vector3(), desired = new THREE.Vector3();
+let camDist = camera.position.length();
+const big = new THREE.Vector3(...nodes[0].p);
+const galCenter = new THREE.Vector3(...galNode.p);
+scene.traverse(o => { o.frustumCulled = false; });
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!visible) return;
+  if (playing) { t += dt; if (t >= CH[ci].dur) go(ci + 1); }
+  const s = stateAt(ci, clamp(t / CH[ci].dur));
+  if (manualReion !== null && CH[ci].gauge) s.reion = manualReion;
+  const scale = Math.exp(s.ls);
+  U.uScale.value = scale; U.uGrowth.value = s.growth; U.uPlasma.value = s.plasma; U.uGas.value = s.gas;
+  U.uStars.value = s.stars; U.uMerge.value = s.merge; U.uReion.value = s.reion; U.uTime.value += dt;
+  $('plasma').style.opacity = (s.plasma * 0.6).toFixed(3);
+
+  // gauge
+  if (CH[ci].gauge) { const x = xHI(s.reion); $('xhi').textContent = x.toFixed(2); $('xhibar').style.width = (x * 100).toFixed(1) + '%';
+    if (manualReion === null) slider.value = 1 - x; }
+  dots[ci].firstChild.style.width = (clamp(t / CH[ci].dur) * 100) + '%';
+
+  // jets
+  agnNodes.forEach(({ n, ax }, i) => { const sub = n.subs[0], k = 1 - s.merge;
+    const c = [(n.p[0] + sub[0] * k) * scale, (n.p[1] + sub[1] * k) * scale, (n.p[2] + sub[2] * k) * scale], len = 7 * scale;
+    jetPos.set([...c, c[0] + ax[0] * len, c[1] + ax[1] * len, c[2] + ax[2] * len,
+                ...c, c[0] - ax[0] * len, c[1] - ax[1] * len, c[2] - ax[2] * len], i * 12); });
+  gJet.attributes.position.needsUpdate = true;
+  matJet.opacity = sstep(0.6, 1, s.stars) * 0.7;
+
+  // zoom-in galaxy
+  G.uVis.value = sstep(0.3, 0.8, s.gal); galaxy.visible = G.uVis.value > 0.001;
+  G.uGT.value = galaxy.visible ? t : 0; G.uColl.value = s.coll; G.uStarF.value = s.starf; G.uBH.value = s.bh;
+  G.uPhot.value = s.phot; G.uIonR.value = s.ionr;
+
+  // camera: zoom towards the most massive halo (mergers) or the forming galaxy
+  desired.copy(big).multiplyScalar(scale * s.zoom).lerp(galCenter, s.gal);
+  controls.target.lerp(desired, 0.06);
+  const af = Math.max(1, Math.pow(1.5 / camera.aspect, 0.6));
+  camDist = lerp(camDist, lerp(lerp(128, 48, s.zoom), 13, s.gal) * af, 0.06);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  camera.position.copy(controls.target).addScaledVector(dir, camDist);
+  controls.update();
+  renderer.render(scene, camera);
+}
+frame();
+</script>
+</body>
+</html>

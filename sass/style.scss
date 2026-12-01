@@ -450,3 +450,52 @@ kbd {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+// ------------------------------------------------------------ Research teaser (opens /reionization/ in a slide-up panel)
+  .ri { --ri-bg: #070915; --ri-fg: #eef1fb; --ri-sub: #a9b4cf; --ri-acc: #7fd0ff; --ri-line: rgba(160,180,230,.22);
+    display: grid; grid-template-columns: 1fr 1.25fr; gap: 0; border-radius: 16px; overflow: hidden;
+    background: var(--ri-bg); color: var(--ri-fg); border: 1px solid var(--ri-line);
+    font-family: inherit; margin: 8px 0 40px; }
+  .ri-text { padding: 28px 28px 26px; display: flex; flex-direction: column; justify-content: center; }
+  .ri-eyebrow { font-size: 12px; letter-spacing: .14em; color: var(--ri-acc); text-transform: uppercase; }
+  .ri h3 { margin: 8px 0 4px; font-size: 26px; line-height: 1.3; color: var(--ri-fg); }
+  .ri-en { font-size: 13px; color: var(--ri-sub); margin-bottom: 14px; }
+  .ri p { margin: 0 0 18px; font-size: 15px; line-height: 1.8; color: #d9def0; }
+  .ri-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 11px 18px 11px 14px;
+    border-radius: 999px; border: 1px solid rgba(127,208,255,.5); background: rgba(127,208,255,.12); color: var(--ri-fg);
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .2s, transform .2s; }
+  .ri-btn:hover { background: rgba(127,208,255,.22); transform: translateY(-1px); }
+  .ri-btn:focus-visible, .ri-stage:focus-visible { outline: 2px solid var(--ri-acc); outline-offset: 3px; }
+  .ri-btn svg { width: 22px; height: 22px; }
+  .ri-btn small { font-weight: 400; color: var(--ri-sub); font-size: 12px; }
+  .ri-stage { position: relative; min-height: 300px; cursor: pointer; border: 0; padding: 0; background: #04050b; display: block; width: 100%; }
+  .ri-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ri-play { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%;
+    background: rgba(8,10,24,.55); border: 1px solid rgba(255,255,255,.35); backdrop-filter: blur(4px);
+    display: grid; place-items: center; transition: transform .25s, background .25s; pointer-events: none; }
+  .ri-stage:hover .ri-play { transform: scale(1.08); background: rgba(127,208,255,.25); }
+  .ri-play svg { width: 26px; height: 26px; margin-left: 4px; fill: #fff; }
+  .ri-cap { position: absolute; left: 14px; bottom: 12px; font-size: 11.5px; color: var(--ri-sub); pointer-events: none; }
+  @media (max-width: 760px) {
+    .ri { grid-template-columns: 1fr; }
+    .ri-stage { order: -1; min-height: 0; aspect-ratio: 16 / 9; }
+    .ri-text { padding: 20px 18px 22px; }
+    .ri h3 { font-size: 21px; }
+    .ri p { font-size: 14px; }
+  }
+
+  /* スライドアップで開く全画面パネル */
+  .ri-modal { position: fixed; inset: 0; z-index: 9999; visibility: hidden; }
+  .ri-modal.open { visibility: visible; }
+  .ri-backdrop { position: absolute; inset: 0; background: rgba(2,3,8,.7); opacity: 0; transition: opacity .4s; }
+  .ri-modal.open .ri-backdrop { opacity: 1; }
+  .ri-sheet { position: absolute; inset: 3vh 3vw; border-radius: 16px; overflow: hidden; background: #04050b;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6); transform: translateY(105%); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .ri-modal.open .ri-sheet { transform: none; }
+  .ri-sheet iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .ri-close { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2; height: 34px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid rgba(160,180,230,.35); background: rgba(8,10,24,.7); color: #eef1fb;
+    font: 13px/1 inherit; cursor: pointer; backdrop-filter: blur(6px); }
+  .ri-close:hover { border-color: #7fd0ff; }
+  @media (max-width: 760px) { .ri-sheet { inset: 0; border-radius: 0; } .ri-close { top: 54px; left: auto; right: 12px; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .ri-sheet, .ri-backdrop { transition: none; } }

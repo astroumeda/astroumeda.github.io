@@ -85,6 +85,25 @@
     <h2 class="section-title">Research</h2>
     <p class="section-lead">{{ x.research_intro }}</p>
 
+    <section class="ri" data-src="{{ get_url(path='reionization/index.html') }}" data-lang="en" aria-labelledby="ri-title">
+      <div class="ri-text">
+        <div class="ri-eyebrow" data-ri="eyebrow"></div>
+        <h3 id="ri-title" data-ri="title"></h3>
+        <div class="ri-en" data-ri="sub"></div>
+        <p data-ri="lead"></p>
+        <button class="ri-btn" type="button" data-ri-open>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>
+          <span data-ri="btn"></span> <small data-ri="len"></small>
+        </button>
+      </div>
+      <button class="ri-stage" type="button" data-ri-open data-ri-label="btn">
+        <canvas aria-hidden="true"></canvas>
+        <span class="ri-play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span>
+        <span class="ri-cap" data-ri="cap"></span>
+      </button>
+    </section>
+    <script src="{{ get_url(path='js/reion-teaser.js', cachebust=true) }}" defer></script>
+
     {% set o = research.overview %}
     <article class="overview">
       {{<pic path={o.image} width={560} alt={o.title} sizes="(min-width: 860px) 480px, 100vw" />}}
