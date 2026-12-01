@@ -74,7 +74,7 @@ zola serve                          # http://127.0.0.1:1111, reloads on save
 
 ## Deploy
 
-Pushing to `astroumeda-no_blogs` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages.
+Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages.
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 ## Easter eggs
