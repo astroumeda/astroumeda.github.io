@@ -4,7 +4,7 @@ name: Deploy site
 
 on:
   push:
-    branches: [astroumeda-no_blogs]   # the branch GitHub Pages currently serves
+    branches: [main]   # the branch GitHub Pages serves
   workflow_dispatch:
 
 permissions:
