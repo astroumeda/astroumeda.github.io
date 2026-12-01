@@ -314,7 +314,7 @@ const matGas = new THREE.ShaderMaterial({
       c = mix(c, vec3(1.0, 0.58, 0.28), pow(uPlasma, 1.6));
       // denser regions stand out more once structure has grown
       float contrast = mix(0.75, aBri, smoothstep(0.1, 0.8, uGrowth));
-      vCol = c; vA = contrast * mix(0.55, 0.6 - 0.36 * ion + 0.3 * front, uGas) * smoothstep(7.0, 26.0, -mv.z);
+      vCol = c; vA = contrast * mix(0.55, 0.6 - 0.44 * ion + 0.3 * front, uGas) * smoothstep(7.0, 26.0, -mv.z);
       gl_PointSize = min(gl_PointSize, 9.0 * uPR);
     }`,
   fragmentShader: `
@@ -353,7 +353,7 @@ const matSt = new THREE.ShaderMaterial({
       float vis = smoothstep(aRank * 0.85, aRank * 0.85 + 0.15, uStars);
       float pulse = 1.0 + 0.15 * step(0.001, uReion) * step(uReion, 0.999) * sin(uTime * 5.0 + aRank * 40.0);
       float ph = step(0.001, uReion) * (1.0 - smoothstep(0.9, 1.0, uReion));
-      gl_PointSize = (9.0 + 9.0 * pow(aMass, 0.45) + 10.0 * aAgn) * uPR * (110.0 / -mv.z) * pulse * (1.0 - 0.45 * ph);
+      gl_PointSize = (9.0 + 9.0 * pow(aMass, 0.45) + 10.0 * aAgn) * uPR * (110.0 / -mv.z) * pulse * (1.0 - 0.62 * ph);
       vCol = mix(vec3(1.0, 0.96, 0.88), vec3(0.95, 0.62, 1.0), aAgn);
       vA = vis * smoothstep(14.0, 34.0, -mv.z);
     }`,
@@ -376,7 +376,7 @@ const matJet = new THREE.LineBasicMaterial({ color: 0xe8a0ff, transparent: true,
 scene.add(new THREE.LineSegments(gJet, matJet));
 
 // ionizing photons: fast streaks shooting out from each galaxy, vanishing at its ionization front
-const PH = small ? 24 : 44;
+const PH = small ? 36 : 70;
 const NPh = nodes.length * PH;
 const phC = new Float32Array(6 * NPh), phD = new Float32Array(6 * NPh), phA = new Float32Array(6 * NPh), phE = new Float32Array(2 * NPh);
 nodes.forEach((n, i) => { for (let j = 0; j < PH; j++) { const k = i * PH + j, d = randDir(), ph = rand();
@@ -392,15 +392,31 @@ const matPh = new THREE.ShaderMaterial({
     uniform float uScale, uReion, uTime;
     attribute vec3 aDir, aP; attribute float aEnd;
     varying float vA;
+    // same front-shape modulation as used for the gas (JS: wob)
+    float wob(vec3 f) {
+      return 1.0 + 0.2 * (sin(0.11 * f.x + 1.3) * sin(0.13 * f.y + 0.7) * sin(0.09 * f.z + 2.1)
+                        + 0.6 * sin(0.23 * f.x - 0.19 * f.z) * cos(0.21 * f.y));
+    }
     void main() {
       float g = clamp((uReion - aP.y) / (1.0 - aP.y), 0.0, 1.0);
-      float R = aP.z * g * 1.03;
-      float f = fract(uTime * 0.85 + aP.x);
-      float head = f * R, len = min(9.0, 0.55 * R + 1.5);
-      float d = aEnd > 0.5 ? head : max(head - len, 0.0);
+      float Rg = aP.z * g;
+      // distance along this ray to the ionization front of this galaxy's region:
+      // gas at distance s is ionized by this source while s * wob(x) < Rg
+      float smax = 0.0;
+      for (int k = 1; k <= 24; k++) {
+        float sk = Rg * 1.3 * float(k) / 24.0;
+        if (sk * wob(position + aDir * sk) >= Rg) break;
+        smax = sk;
+      }
+      smax *= 0.92;                                   // stay safely inside the (slightly fuzzy) front
+      float head = fract(uTime * 0.55 + aP.x) * aP.z; // constant photon speed
+      float len = min(8.0, 0.4 * smax + 1.0);
+      float d = aEnd > 0.5 ? min(head, smax) : clamp(head - len, 0.0, smax);
       vec4 mv = modelViewMatrix * vec4((position + aDir * d) * uScale, 1.0);
       gl_Position = projectionMatrix * mv;
-      vA = aEnd * step(0.001, g) * (1.0 - smoothstep(0.9, 1.0, uReion)) * smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.7, 1.0, f));
+      // absorbed at the front: the streak shrinks into it and disappears; nothing beyond it
+      float alive = 1.0 - smoothstep(smax - 0.5 * len, smax + 0.2, head - 0.5 * len);
+      vA = aEnd * step(0.5, smax) * alive * (1.0 - smoothstep(0.92, 1.0, uReion)) * smoothstep(0.0, 1.0, head);
     }`,
   fragmentShader: `
     varying float vA;
@@ -527,18 +543,24 @@ gGp.setAttribute('aEnd', new THREE.BufferAttribute(gpE, 1));
 galaxy.add(new THREE.LineSegments(gGp, new THREE.ShaderMaterial({
   uniforms: G, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: ROT + `
-    uniform float uGT, uPhot, uStarF, uBH, uVis, uTime;
+    uniform float uGT, uPhot, uStarF, uBH, uVis, uTime, uIonR;
     attribute vec3 aDir, aP; attribute float aEnd;
     varying float vA;
     void main() {
       float th = position.y + uGT * rot(position.x);
       vec3 o = vec3(position.x * cos(th), position.z, position.x * sin(th));
-      float f = fract(uTime * 0.7 * aP.z + aP.x);
-      float head = f * 10.0, d = aEnd > 0.5 ? head : max(head - 2.2, 0.0);
+      // fully ionized region = sphere of radius Rb (the gas turns blue inside it); exit distance along the ray
+      float Rb = max(uIonR * 7.5 - 1.4, 0.0);
+      float od = dot(o, aDir), oo = dot(o, o);
+      float smax = oo < Rb * Rb ? (-od + sqrt(max(od * od - oo + Rb * Rb, 0.0))) * 0.95 : 0.0;
+      float head = fract(uTime * 0.45 * aP.z + aP.x) * 9.0;   // constant speed
+      float len = min(2.0, 0.4 * smax + 0.2);
+      float d = aEnd > 0.5 ? min(head, smax) : clamp(head - len, 0.0, smax);
       vec4 mv = modelViewMatrix * vec4(o + aDir * d, 1.0);
       gl_Position = projectionMatrix * mv;
       float src = aP.y < 0.0 ? uBH : smoothstep(aP.y + 0.05, aP.y + 0.15, uStarF);
-      vA = aEnd * uVis * uPhot * src * smoothstep(0.0, 0.05, f) * (1.0 - smoothstep(0.55, 1.0, f));
+      float alive = 1.0 - smoothstep(smax - 0.5 * len, smax + 0.1, head - 0.5 * len);
+      vA = aEnd * uVis * uPhot * src * step(0.15, smax) * alive * smoothstep(0.0, 0.4, head);
     }`,
   fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(vec3(1.0, 0.93, 0.62), vA); }`,
 })));
@@ -568,7 +590,7 @@ const CH = [
       body: '<p>Gas (<em>baryons</em>) falls into dark-matter clumps, and the first stars, black holes and galaxies light up.</p>' } },
   { dur: 15, legend: ['hi', 'hii', 'gal', 'agn', 'ph'], to: {},
     fx(p, s) { s.gal = sstep(0, 0.12, p) * (1 - sstep(0.9, 1, p)); s.coll = sstep(0.1, 0.5, p); s.starf = sstep(0.4, 0.75, p);
-      s.bh = sstep(0.5, 0.6, p); s.phot = sstep(0.6, 0.7, p) * (1 - sstep(0.92, 1, p)) ; s.ionr = sstep(0.66, 1.0, p) * 0.85; },
+      s.bh = sstep(0.5, 0.6, p); s.phot = sstep(0.6, 0.66, p) * (1 - sstep(0.94, 1, p)); s.ionr = 0.3 * sstep(0.57, 0.63, p) + 0.55 * sstep(0.63, 1.0, p); },
     ja: { age: '約2–4億年（z≈20–12）', title: 'ズームイン：銀河の誕生',
       body: '<p>ダークマターの塊の中でガスが冷えて集まり、乱流的なガスの塊から<em>星</em>が生まれ、中心では<em>ブラックホール</em>も成長します。やがて星やブラックホールの降着円盤から<em>電離光子</em>が飛び出し、周りのガスを電離しはじめます。</p>' },
     en: { age: '~200–400 Myr (z≈20–12)', title: 'Zoom in: a galaxy is born',
