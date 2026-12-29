@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宇宙再電離と銀河形成</title>
+<link rel="icon" href="../favicon.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" sizes="any">
+<style>
+  :root {
+    --bg: #04050b;
+    --fg: #eef1fb;
+    --sub: #a9b4cf;
+    --acc: #7fd0ff;
+    --card: rgba(8, 10, 24, 0.64);
+    --line: rgba(160, 180, 230, 0.22);
+    --dm: #8f7bea;
+    --plasma: #ff9a4d;
+    --hi: #e88a4a;
+    --hii: #5ab4ff;
+    --gal: #fff6e6;
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased; }
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #app canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+  .clean #app > :not(canvas):not(#load) { visibility: hidden; }
+  .clean .panel { display: none; }
+  #load { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 5; font-size: 13px; color: var(--sub); transition: opacity 1.2s; }
+  #load.done { opacity: 0; pointer-events: none; }
+  #load i { display: block; width: 180px; height: 2px; margin-top: 10px; background: var(--line); }
+  #load b { display: block; width: 0; height: 100%; background: var(--acc); }
+
+  .chip { position: absolute; top: 16px; left: 16px; padding: 6px 12px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card); backdrop-filter: blur(6px); font-size: 13px; color: var(--sub); }
+  .chip b { color: var(--fg); font-weight: 600; margin-left: 6px; }
+
+  .lang { position: absolute; top: 16px; right: 16px; display: flex; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); backdrop-filter: blur(6px); overflow: hidden; }
+  .lang button { background: none; border: 0; color: var(--sub); font: inherit; font-size: 12px; padding: 6px 12px; cursor: pointer; }
+  .lang button.on { background: rgba(127,208,255,.22); color: var(--fg); font-weight: 600; }
+  .legend { position: absolute; top: 56px; right: 16px; padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--card); backdrop-filter: blur(6px); font-size: 12px; min-width: 150px; }
+  .legend > div[data-k] { display: flex; align-items: center; gap: 8px; margin: 3px 0; transition: opacity .5s; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .legend .off { opacity: .28; }
+  .gauge { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: none; }
+  .gauge.show { display: block; }
+  .bar { position: relative; height: 10px; border-radius: 5px; background: rgba(90,180,255,.35); overflow: hidden; margin: 6px 0 4px; }
+  .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--hi); }
+  .gauge input { width: 100%; accent-color: var(--acc); margin: 6px 0 0; }
+  .gauge small { color: var(--sub); }
+
+  .card { position: absolute; left: 24px; bottom: 76px; max-width: 470px; padding: 18px 20px 16px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card); backdrop-filter: blur(8px);
+    transition: opacity .45s, transform .45s; }
+  .card.hide { opacity: 0; transform: translateY(8px); }
+  .card .fold { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
+    background: rgba(255,255,255,.04); color: var(--sub); font-size: 16px; line-height: 1; cursor: pointer; }
+  .card .fold:hover { color: var(--fg); border-color: var(--acc); }
+  .card.folded { padding-bottom: 12px; }
+  .card.folded p, .card.folded ul, .card.folded .en { display: none; }
+  .card.folded h2 { font-size: 18px; margin-bottom: 0; padding-right: 30px; }
+  .card h2 { padding-right: 26px; }
+  .card .step { font-size: 12px; letter-spacing: .12em; color: var(--acc); }
+  .card h2 { margin: 6px 0 2px; font-size: 26px; line-height: 1.3; font-weight: 700; }
+  .card .en { font-size: 12px; color: var(--sub); margin-bottom: 10px; }
+  .card p { margin: 0; font-size: 15px; line-height: 1.75; }
+  .card ul { margin: 0; padding-left: 1.1em; font-size: 15px; line-height: 1.8; }
+  .card em { font-style: normal; color: var(--acc); font-weight: 600; }
+
+  .nav { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .nav button { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 999px;
+    height: 34px; min-width: 34px; padding: 0 12px; font-size: 14px; cursor: pointer; backdrop-filter: blur(6px); }
+  .nav button:hover { border-color: var(--acc); }
+  .dots { display: flex; gap: 6px; padding: 0 4px; }
+  .dots button { width: 10px; min-width: 10px; height: 10px; padding: 0; border-radius: 50%; background: rgba(200,210,240,.25); border: 0; position: relative; overflow: hidden; }
+  .dots button.on { background: rgba(127,208,255,.35); width: 34px; border-radius: 5px; }
+  .dots button.on span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); }
+  .hint { position: absolute; right: 16px; bottom: 24px; font-size: 11px; color: var(--sub); opacity: .7; }
+
+  #dim { position: absolute; inset: 0; pointer-events: none; background: rgba(3,4,10,.62); opacity: 0; transition: opacity .8s; }
+  #dim.on { opacity: 1; }
+  .legend.gone { opacity: 0; pointer-events: none; }
+  .legend { transition: opacity .5s; }
+  .panel { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); width: min(980px, calc(100% - 32px));
+    max-height: calc(100% - 320px); overflow: auto; opacity: 0; pointer-events: none; transition: opacity .6s; }
+  .panel.on { opacity: 1; pointer-events: auto; }
+  .gal { display: grid; grid-template-columns: 1fr 1fr 1.9fr 1fr 1fr; gap: 10px; }
+  .gal figure { margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .gal a { display: block; color: inherit; text-decoration: none; }
+  .gal img { display: block; width: 100%; height: 140px; object-fit: cover; }
+  .gal .wide img { background: #000; object-fit: contain; }
+  .gal figcaption { padding: 7px 9px 8px; font-size: 12.5px; line-height: 1.4; }
+  .gal .cr { display: block; margin-top: 4px; font-size: 10.5px; line-height: 1.35; color: var(--sub); }
+  .gal-note { margin-top: 6px; font-size: 10.5px; color: var(--sub); text-align: right; }
+  .flow { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: stretch; }
+  .flow .boxes, .flow .chart { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 14px; backdrop-filter: blur(6px); }
+  .boxes { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto; gap: 8px 10px; align-items: center; font-size: 13px; }
+  .bx { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: rgba(255,255,255,.03); line-height: 1.45; }
+  .bx b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .bx small { color: var(--sub); font-size: 11.5px; }
+  .bx.obs b { color: #ffd27a; } .bx.sim b { color: #c7a2ff; } .bx.res { grid-column: 1 / 4; text-align: center; border-color: rgba(127,208,255,.5); }
+  .bx.res b { color: var(--acc); } .bx.stat { grid-column: 1 / 4; }
+  .bx { display: flex; gap: 9px; align-items: flex-start; }
+  .bx.stat { display: block; } .bx .hd { display: flex; gap: 9px; align-items: flex-start; }
+  .bx.res { justify-content: center; text-align: left; }
+  .ic { width: 26px; height: 26px; flex: none; margin-top: 1px; }
+  .bx.obs .ic { color: #ffd27a; } .bx.sim .ic { color: #c7a2ff; } .bx.stat .ic { color: #9fe3c8; } .bx.res .ic { color: var(--acc); }
+  .bx.stat b { color: #9fe3c8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border: 1px solid rgba(159,227,200,.35);
+    border-radius: 999px; font-size: 12px; background: rgba(159,227,200,.07); }
+  .ic.s { width: 16px; height: 16px; margin: 0; color: #9fe3c8; }
+  .arr { color: var(--acc); font-size: 18px; text-align: center; }
+  .arr.full { grid-column: 1 / 4; line-height: 1; margin: -2px 0; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .tag { font-size: 11px; color: var(--sub); }
+  @media (max-height: 720px) {
+    .gal img { height: 96px; } .gal figcaption { padding: 5px 8px 6px; font-size: 11.5px; } .gal .cr { font-size: 9.5px; }
+    .card p, .card ul { font-size: 14px; line-height: 1.6; } .card h2 { font-size: 22px; } .card { padding: 14px 16px 12px; bottom: 64px; }
+  }
+  @media (max-width: 860px) {
+    .gal { grid-template-columns: repeat(2, 1fr); }
+    .gal .wide { grid-column: 1 / 3; }
+    .gal img { height: 96px; }
+    .flow { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .panel { top: 52px; width: calc(100% - 24px); max-height: calc(100% - 420px); }
+    .gal { gap: 8px; } .gal img { height: 78px; } .gal figcaption { font-size: 11px; padding: 5px 7px; } .gal .cr { font-size: 9.5px; }
+    .flow .chart { display: none; } .boxes { font-size: 11.5px; } .bx b { font-size: 12.5px; } .ic { width: 20px; height: 20px; } .chips span { font-size: 10.5px; padding: 2px 7px 2px 5px; } .ic.s { width: 13px; height: 13px; }
+    .card { left: 12px; right: 12px; bottom: 62px; max-width: none; padding: 14px 14px 12px; }
+    .card h2 { font-size: 20px; }
+    .card p, .card ul { font-size: 13.5px; line-height: 1.65; }
+    .legend { top: 52px; left: 12px; right: auto; min-width: 0; font-size: 11px; padding: 8px 10px; }
+    .chip { left: 12px; top: 12px; font-size: 12px; max-width: calc(100% - 150px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+    .lang { top: 12px; right: 12px; }
+    .hint { display: none; }
+    .nav { bottom: 12px; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="load"><div><span data-i="load"></span><i><b id="loadbar"></b></i></div></div>
+  <div class="chip"><span data-i="age"></span><b id="age">—</b></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-lang="ja">日本語</button><button data-lang="en">EN</button>
+  </div>
+
+  <div class="legend" id="legend">
+    <div data-k="plasma"><i style="background:var(--plasma)"></i><span data-i="plasma"></span></div>
+    <div data-k="dm"><i style="background:var(--dm)"></i><span data-i="dm"></span></div>
+    <div data-k="hi"><i style="background:var(--hi)"></i><span data-i="hi"></span></div>
+    <div data-k="hii"><i style="background:var(--hii)"></i><span data-i="hii"></span></div>
+    <div data-k="gal"><i style="background:var(--gal);box-shadow:0 0 6px #fff"></i><span data-i="gal"></span></div>
+    <div data-k="agn"><i style="background:#f0a0ff;box-shadow:0 0 6px #f0a0ff"></i><span data-i="agn"></span></div>
+    <div data-k="ph"><i style="background:#fff2b0;box-shadow:0 0 6px #fff2b0"></i><span data-i="ph"></span></div>
+    <div class="gauge" id="gauge">
+      <span data-i="xhi"></span> x<sub>HI</sub> <b id="xhi">1.00</b>
+      <div class="bar"><span id="xhibar" style="width:100%"></span></div>
+      <input id="slider" type="range" min="0" max="1" step="0.001" value="0">
+      <small data-i="drag"></small>
+    </div>
+  </div>
+
+  <div id="dim"></div>
+  <div class="panel" id="panel"></div>
+  <div class="card" id="card"></div>
+
+  <div class="nav">
+    <button id="prev">‹</button>
+    <div class="dots" id="dots"></div>
+    <button id="play">❚❚</button>
+    <button id="next">›</button>
+  </div>
+  <div class="hint" data-i="rotate"></div>
+</div>
+
+<script type="module">
+import { createRenderer } from './volume/render.js';
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const app = document.getElementById('app');
+
+// ------------------------------------------------------------ chapters
+const CH = [
+  { dur: 7, legend: ['plasma'],
+    ja: { age: '約138億年前', title: '宇宙の誕生',
+      body: '<p>宇宙は超高温・高密度の状態から生まれ、<em>膨張</em>を始めました。</p>' },
+    en: { age: '13.8 billion years ago', title: 'Birth of the Universe',
+      body: '<p>The Universe was born in an extremely hot, dense state and began to <em>expand</em>.</p>' } },
+  { dur: 9, legend: ['plasma', 'dm'],
+    ja: { age: '誕生 〜 38万年', title: 'ダークマターが骨格をつくる',
+      body: '<p>目に見えない<em>ダークマター</em>が重力で少しずつ集まり、宇宙の「網の目」の種が育っていきます。</p>' },
+    en: { age: 'Birth – 380,000 yr', title: 'Dark matter builds the scaffolding',
+      body: '<p>Invisible <em>dark matter</em> slowly clumps together under gravity, seeding the cosmic web.</p>' } },
+  { dur: 8, legend: ['dm'],
+    ja: { age: '約38万年（z≈1100）', title: '宇宙の晴れ上がり',
+      body: '<p>宇宙が冷え、陽子と電子が結びついて<em>中性水素</em>に（宇宙の再結合）。光がまっすぐ進めるようになり、星のない「暗黒時代」へ。</p>' },
+    en: { age: '~380,000 yr (z≈1100)', title: 'Recombination',
+      body: '<p>As the Universe cools, protons and electrons combine into <em>neutral hydrogen</em>. Light can now travel freely, and the starless “Dark Ages” begin.</p>' } },
+  { dur: 9, legend: ['dm', 'hi', 'gal', 'agn'],
+    ja: { age: '約1–2億年（z≈20–30）', title: '最初の星・ブラックホール・銀河',
+      body: '<p>ガス（<em>バリオン</em>）がダークマターの塊に落ち込み、最初の星やブラックホール、銀河が輝きはじめます。</p>' },
+    en: { age: '~100–200 Myr (z≈20–30)', title: 'First stars, black holes & galaxies',
+      body: '<p>Gas (<em>baryons</em>) falls into dark-matter clumps, and the first stars, black holes and galaxies light up.</p>' } },
+  { dur: 15, legend: ['hi', 'hii', 'gal', 'agn', 'ph'],
+    ja: { age: '約2–4億年（z≈20–12）', title: 'ズームイン：銀河の誕生',
+      body: '<p>ダークマターの塊の中でガスが冷えて集まり、乱流的なガスの塊から<em>星</em>が生まれ、中心では<em>ブラックホール</em>も成長します。やがて星やブラックホールの降着円盤から<em>電離光子</em>が飛び出し、周りのガスを電離しはじめます。</p>' },
+    en: { age: '~200–400 Myr (z≈20–12)', title: 'Zoom in: a galaxy is born',
+      body: '<p>Inside a dark-matter clump, gas cools and gathers; <em>stars</em> form in dense, turbulent clumps and a <em>black hole</em> grows at the centre. Soon <em>ionizing photons</em> stream out of the stars and the black hole’s accretion disk, starting to ionize the surrounding gas.</p>' } },
+  { dur: 10, legend: ['dm', 'hi', 'gal'],
+    ja: { age: '〜数億年', title: '階層的構造形成',
+      body: '<p>小さな銀河が<em>合体を繰り返し</em>、大きな銀河へと育っていきます。大きなスケールの重力が、小さなスケールの天体をつくる流れです。</p>' },
+    en: { age: 'A few hundred Myr', title: 'Hierarchical structure formation',
+      body: '<p>Small galaxies <em>merge again and again</em> to build larger ones — gravity on large scales shaping objects on small scales.</p>' } },
+  { dur: 16, legend: ['hi', 'hii', 'gal', 'agn', 'ph'], gauge: true,
+    ja: { age: '約2–10億年（z≈15→6）', title: '宇宙再電離',
+      body: '<p>ところが<em>逆向き</em>の影響も。銀河やブラックホールの降着円盤が放つ<em>電離光子</em>が、周りの銀河間ガスの中性水素（橙）を電離（青）していきます。電離は銀河を中心に広がってつながり、やがて宇宙全体へ — 宇宙規模の“相転移”です。</p>' },
+    en: { age: '~0.2–1 Gyr (z≈15→6)', title: 'Cosmic reionization',
+      body: '<p>But influence also flows <em>the other way</em>. <em>Ionizing photons</em> from galaxies and black-hole accretion disks ionize the surrounding intergalactic neutral hydrogen (orange → blue). Ionized regions grow outward from galaxies, merge, and finally fill the Universe — a cosmic-scale “phase transition”.</p>' } },
+  { dur: 11, legend: ['hi', 'hii', 'gal', 'agn'], gauge: true,
+    ja: { age: '再電離の時代', title: 'まだ解けていない謎',
+      body: '<ul><li>再電離は<em>いつ</em>始まり、どのように終わったのか？</li><li><em>何が</em>電離を進めたのか？ 銀河？ ブラックホール？</li><li>電離領域はどう広がり、つながったのか？</li></ul>' },
+    en: { age: 'Epoch of reionization', title: 'Open questions',
+      body: '<ul><li><em>When</em> did reionization begin, and how did it end?</li><li><em>What</em> drove it — galaxies? black holes?</li><li>How did ionized regions grow and connect?</li></ul>' } },
+  { dur: 13, legend: [], dim: true, panel: 'gallery',
+    ja: { age: '観測：現在から過去へ', title: '大規模観測データ',
+      body: '<p><em>JWST</em>は赤外線で初期宇宙のかすかな銀河を、<em>すばる望遠鏡</em>のHyper Suprime-Camは狭帯域フィルターで<em>Lyα輝線銀河</em>を大量にとらえます。スペクトルのライマン・ブレイクやLyα輝線からは、その光が<em>どれだけ昔の宇宙</em>から届いたのかがわかり、Lyαが銀河間ガスの<em>中性水素に吸収</em>される度合いから、<em>再電離の進み具合</em>を探ります。</p>' },
+    en: { age: 'Observing: from today into the past', title: 'Large observational datasets',
+      body: '<p><em>JWST</em> captures faint galaxies of the early Universe in the infrared, and Subaru’s Hyper Suprime-Cam uses narrow-band filters to find large samples of <em>Lyα emitters</em>. The Lyman break and the Lyα line in their spectra tell us <em>how far back in cosmic time</em> the light was emitted, and how strongly Lyα is <em>absorbed by neutral hydrogen</em> in the intergalactic medium reveals <em>how far reionization had progressed</em>.</p>' } },
+  { dur: 14, legend: [], dim: true, panel: 'flow',
+    ja: { age: '観測 × 理論', title: 'ビッグデータ解析で迫る',
+      body: '<p>JWSTやすばる望遠鏡などが生み出す<em>ビッグデータ</em>を、<em>ベイズ推定</em>や<em>モンテカルロ計算</em>、<em>機械学習</em>などの統計解析を駆使して解析し、銀河形成・再電離の<em>シミュレーション</em>と比較。再電離が<em>いつ・どのように</em>進み、<em>何が</em>電離を担ったのかを、銀河の形成史と結びつけて解き明かそうとしています。</p>' },
+    en: { age: 'Observation × theory', title: 'Big-data analysis meets simulations',
+      body: '<p>We harness <em>big data</em> from JWST, Subaru and other telescopes, analyzing it with statistical tools such as <em>Bayesian inference</em>, <em>Monte Carlo methods</em> and <em>machine learning</em>, and compare the results with <em>simulations</em> of galaxy formation and reionization — to reveal <em>when and how</em> reionization unfolded and <em>what</em> drove it, together with the history of galaxy formation.</p>' } },
+];
+const GALLERY = [
+  { img: 'assets/jwst.jpg', pos: 'center 45%', src: 'https://commons.wikimedia.org/wiki/File:Webb_spacecraft_artist%27s_impression_(weic2204a).jpeg',
+    ja: 'James Webb宇宙望遠鏡（想像図）', en: 'James Webb Space Telescope (artist’s impression)',
+    cr: 'ESA/ATG medialab — CC BY 4.0' },
+  { img: 'assets/jwst_smacs0723.jpg', pos: 'center', src: 'https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg',
+    ja: 'JWSTのディープフィールド（SMACS 0723）', en: 'Webb’s First Deep Field (SMACS 0723)',
+    cr: 'NASA, ESA, CSA, and STScI — Public domain' },
+  { img: 'assets/jwst_z13_spectrum.jpg', pos: 'center', wide: true, src: 'https://commons.wikimedia.org/wiki/File:JADES-GS-z13-1_Spectrum_Graphic_(2025-116).jpg',
+    ja: '遠方銀河のスペクトル（JWST）', en: 'Spectrum of a distant galaxy (JWST)',
+    cr: 'JADES-GS-z13-1 (z=13.05), JWST/NIRSpec prism spectrum (plot cropped from the original graphic). Credit: NASA, ESA, CSA, S. Carniani (Scuola Normale Superiore), P. Jakobsen (Univ. of Copenhagen), J. Olmsted (STScI) — Public domain' },
+  { img: 'assets/subaru.jpg', pos: 'center 60%', src: 'https://commons.wikimedia.org/wiki/File:Subaru_Telescope._Mauna_Kea_Summit_(503947)_(21404240034).jpg',
+    ja: 'すばる望遠鏡（マウナケア山頂）', en: 'Subaru Telescope, Maunakea',
+    cr: 'Photo: Robert Linsdell — CC BY 2.0' },
+  { img: 'assets/subaru_himiko_lae.jpg', pos: 'center', src: 'https://commons.wikimedia.org/wiki/File:Pia17558.jpg',
+    ja: '遠方の巨大銀河の画像', en: 'A giant distant galaxy',
+    cr: '“Himiko” (z≈6.6); Spitzer, Hubble and Subaru composite. Credit: NASA/JPL-Caltech/STScI/NAOJ/Subaru — Public domain' },
+];
+const ic = (d, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  tele: ic('<path d="M3 11l11-5 2 4-11 5z"/><path d="M14 6l3-1.4 2 4L16 10"/><path d="M8 13.5L6 21M10 12.6l3 8.4"/>'),
+  sim: ic('<circle cx="6" cy="7" r="1.3"/><circle cx="12" cy="5" r="1"/><circle cx="18" cy="8" r="1.6"/><circle cx="9" cy="13" r="2.2"/><circle cx="16" cy="15" r="1.2"/><circle cx="6" cy="19" r="1"/><circle cx="14" cy="20" r="1.5"/><path d="M6 7l3 6 7 2M12 5l-3 8M18 8l-2 7-2 5"/>'),
+  stat: ic('<path d="M3 20h18"/><path d="M4 18c3 0 4-12 8-12s5 12 8 12"/><path d="M12 6v12" stroke-dasharray="2 2"/>'),
+  bayes: ic('<path d="M3 19h18"/><path d="M4 17c2.5 0 3.5-9 6-9s3.5 9 6 9"/><path d="M8 17c2 0 3-5 5-5s3 5 6 5" opacity=".6"/>', 'ic s'),
+  dice: ic('<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/>', 'ic s'),
+  ml: ic('<circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="4" r="1.6"/><circle cx="12" cy="20" r="1.6"/><circle cx="19" cy="12" r="1.6"/><path d="M6.4 6.6L10.6 11M6.4 17.4l4.2-4.4M6.5 5.5l4-1.2M6.5 18.5l4 1.2M13.4 12.6L17.6 12M13.2 5l4.6 6M13.2 19l4.6-6"/>', 'ic s'),
+  lf: ic('<path d="M4 4v16h16"/><path d="M6 7c3 1 6 3 8 7s3 5 5 5"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12" cy="11" r=".9" fill="currentColor"/><circle cx="16" cy="16.5" r=".9" fill="currentColor"/>', 'ic s'),
+  clus: ic('<circle cx="7" cy="8" r="1.2"/><circle cx="9" cy="10" r="1"/><circle cx="6" cy="11" r=".9"/><circle cx="16" cy="15" r="1.2"/><circle cx="18" cy="17" r="1"/><circle cx="15" cy="18" r=".9"/><circle cx="17" cy="6" r="1"/><circle cx="5" cy="18" r=".8"/>', 'ic s'),
+  spec: ic('<path d="M3 17h4l1-6 1 6h2l1.5-11L14 17h7"/>', 'ic s'),
+  hist: ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'),
+};
+function panelHTML(kind, lang) {
+  const J = lang === 'ja';
+  if (kind === 'gallery') {
+    return '<div class="gal">' + GALLERY.map(g => `<figure${g.wide ? ' class="wide"' : ''}><a href="${g.src}" target="_blank" rel="noopener">
+      <img src="${g.img}" alt="${g[lang]}" style="object-position:${g.pos}" loading="lazy">
+      <figcaption>${g[lang]}<span class="cr">${g.cr}</span></figcaption></a></figure>`).join('') + '</div>'
+      + `<div class="gal-note">${J ? '画像は Wikimedia Commons より（縮小して使用）。クリックで出典ページへ。' : 'Images via Wikimedia Commons (resized). Click for source and license.'}</div>`;
+  }
+  // flow diagram + schematic reionization history
+  const T = J ? {
+      obs: '観測データ', obsS: 'JWST・すばる / 撮像・分光', sim: 'シミュレーション', simS: '銀河形成・再電離・輻射輸送',
+      stat: '統計解析と比較', statS: '銀河の数・明るさ・空間分布・スペクトルを測定',
+      chips: ['ベイズ推定', 'MCMC・モンテカルロ計算', '機械学習', '光度関数', 'クラスタリング', 'スペクトル解析'],
+      res: '再電離史と銀河形成史', resS: 'いつ・どのように・何が電離したのか',
+      tag: '模式図（実データではありません）', xl: '赤方偏移 z', yl: '中性水素の割合 x<tspan baseline-shift="sub" font-size="9">HI</tspan>',
+      lo: '観測からの制限', ls: 'モデル' } : {
+      obs: 'Observations', obsS: 'JWST, Subaru / imaging & spectroscopy', sim: 'Simulations', simS: 'galaxy formation, reionization, radiative transfer',
+      stat: 'Statistical analysis & comparison', statS: 'measuring galaxy numbers, luminosities, clustering and spectra',
+      chips: ['Bayesian inference', 'MCMC / Monte Carlo', 'Machine learning', 'Luminosity functions', 'Clustering', 'Spectral analysis'],
+      res: 'Reionization & galaxy formation history', resS: 'when, how, and what ionized the Universe',
+      tag: 'Schematic illustration (not real data)', xl: 'Redshift z', yl: 'Neutral fraction x<tspan baseline-shift="sub" font-size="9">HI</tspan>',
+      lo: 'Observational constraints', ls: 'Model' };
+  const X = z => 40 + (15 - z) / 10 * 250, Y = x => 14 + (1 - x) * 130;
+  const model = z => 0.5 * (1 + Math.tanh((z - 7.6) / 1.1));
+  let band = '', line = '';
+  for (let z = 15; z >= 5; z -= 0.25) { line += (line ? 'L' : 'M') + X(z).toFixed(1) + ' ' + Y(model(z)).toFixed(1); }
+  let up = [], dn = [];
+  for (let z = 15; z >= 5; z -= 0.25) { up.push(X(z).toFixed(1) + ' ' + Y(0.5 * (1 + Math.tanh((z - 7.0) / 1.0))).toFixed(1));
+    dn.push(X(z).toFixed(1) + ' ' + Y(0.5 * (1 + Math.tanh((z - 8.2) / 1.2))).toFixed(1)); }
+  band = 'M' + up.join('L') + 'L' + dn.reverse().join('L') + 'Z';
+  const pts = [[5.7, .03, .03], [6.6, .2, .1], [7.3, .45, .15], [8.0, .62, .17], [9.0, .82, .14], [10.5, .93, .07]];
+  const P = pts.map(([z, x, e]) => `<line x1="${X(z)}" x2="${X(z)}" y1="${Y(x + e)}" y2="${Y(x - e)}" stroke="#ffd27a" stroke-width="1.2"/>
+    <circle cx="${X(z)}" cy="${Y(x)}" r="3.4" fill="#04050b" stroke="#ffd27a" stroke-width="1.5"/>`).join('');
+  const ticks = [6, 8, 10, 12, 14].map(z => `<line x1="${X(z)}" x2="${X(z)}" y1="144" y2="148" stroke="#a9b4cf"/><text x="${X(z)}" y="159" fill="#a9b4cf" font-size="10" text-anchor="middle">${z}</text>`).join('')
+    + [0, 0.5, 1].map(x => `<text x="34" y="${Y(x) + 3}" fill="#a9b4cf" font-size="10" text-anchor="end">${x}</text>`).join('');
+  const svg = `<svg viewBox="0 0 300 180" role="img" aria-label="${T.tag}">
+    <path d="${band}" fill="rgba(199,162,255,.22)"/><path d="${line}" fill="none" stroke="#c7a2ff" stroke-width="2"/>
+    <rect x="40" y="14" width="250" height="130" fill="none" stroke="rgba(160,180,230,.35)"/>${ticks}${P}
+    <text x="165" y="175" fill="#a9b4cf" font-size="10.5" text-anchor="middle">${T.xl}</text>
+    <text x="12" y="79" fill="#a9b4cf" font-size="10.5" text-anchor="middle" transform="rotate(-90 12 79)">${T.yl}</text>
+    <circle cx="56" cy="112" r="3" fill="#04050b" stroke="#ffd27a" stroke-width="1.5"/><text x="65" y="115" fill="#eef1fb" font-size="9.5">${T.lo}</text>
+    <line x1="50" x2="62" y1="128" y2="128" stroke="#c7a2ff" stroke-width="2"/><text x="65" y="131" fill="#eef1fb" font-size="9.5">${T.ls}</text>
+  </svg>`;
+  const I = ICONS;
+  return `<div class="flow"><div class="boxes">
+      <div class="bx obs">${I.tele}<div><b>${T.obs}</b><small>${T.obsS}</small></div></div><div class="arr">⇄</div>
+      <div class="bx sim">${I.sim}<div><b>${T.sim}</b><small>${T.simS}</small></div></div>
+      <div class="arr full">↓</div>
+      <div class="bx stat"><div class="hd">${I.stat}<div><b>${T.stat}</b><small>${T.statS}</small></div></div>
+        <div class="chips">${T.chips.map((c, i) => `<span>${[I.bayes, I.dice, I.ml, I.lf, I.clus, I.spec][i]}${c}</span>`).join('')}</div></div>
+      <div class="arr full">↓</div>
+      <div class="bx res">${I.hist}<div><b>${T.res}</b><small>${T.resS}</small></div></div>
+    </div>
+    <div class="chart">${svg}<div class="tag">${T.tag}</div></div></div>`;
+}
+const UI = {
+  ja: { age: '宇宙年齢', plasma: '高温プラズマ', dm: 'ダークマター', hi: '中性水素ガス', hii: '電離した水素',
+        gal: '銀河・星', agn: 'ブラックホール', ph: '電離光子', xhi: '中性水素の割合', drag: '← ドラッグして再電離を進める',
+        load: '宇宙を読み込んでいます…', rotate: 'ドラッグで回転 · 数値計算にもとづく模式的な映像', fold: '説明をたたむ', unfold: '説明を開く', prev: '前へ', next: '次へ', play: '再生/一時停止', slider: '再電離の進み具合',
+        doc: '宇宙再電離と銀河形成' },
+  en: { age: 'Cosmic age', plasma: 'Hot plasma', dm: 'Dark matter', hi: 'Neutral hydrogen', hii: 'Ionized hydrogen',
+        gal: 'Galaxies / stars', agn: 'Black holes', ph: 'Ionizing photons', xhi: 'Neutral fraction', drag: '← Drag to advance reionization',
+        load: 'Loading the Universe…', rotate: 'Drag to rotate · schematic, based on a small simulation', fold: 'Collapse text', unfold: 'Expand text', prev: 'Previous', next: 'Next', play: 'Play / pause', slider: 'Reionization progress',
+        doc: 'Cosmic Reionization & Galaxy Formation' },
+};
+// ------------------------------------------------------------ UI
+const $ = id => document.getElementById(id);
+const card = $('card'), dotsEl = $('dots'), slider = $('slider');
+const dots = CH.map((c, i) => { const b = document.createElement('button');
+  b.innerHTML = '<span></span>'; b.onclick = () => go(i); dotsEl.appendChild(b); return b; });
+let ci = 0, t = 0, playing = !/autoplay=0/.test(location.search), manualReion = null, folded = false;
+// keep the image / diagram panel above the text card, never underneath it
+function fitPanel() {
+  const pn = $('panel'); if (!pn.classList.contains('on')) return;
+  const top = pn.getBoundingClientRect().top, cardTop = card.getBoundingClientRect().top;
+  pn.style.maxHeight = Math.max(110, cardTop - top - 14) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(fitPanel));
+const qLang = (location.search.match(/lang=(ja|en)/) || [])[1];
+let stored = null; try { stored = localStorage.getItem('reion-lang'); } catch (e) {}
+let lang = qLang || stored || (/^ja/i.test(navigator.language) ? 'ja' : 'en');
+function renderCard(fade) {
+  const c = CH[ci], T = c[lang];
+  const fill = () => {
+    const sub = lang === 'ja' ? `<div class="en">${c.en.title}</div>` : '<div class="en"></div>';
+    card.innerHTML = `<div class="step">${String(ci + 1).padStart(2, '0')} / ${String(CH.length).padStart(2, '0')}</div>
+      <h2>${T.title}</h2>${sub}${T.body}
+      <button class="fold" type="button" aria-expanded="${!folded}" aria-label="${UI[lang][folded ? 'unfold' : 'fold']}">${folded ? '+' : '−'}</button>`;
+    card.classList.toggle('folded', folded);
+    card.querySelector('.fold').onclick = () => { folded = !folded; renderCard(false); };
+    card.classList.remove('hide');
+    requestAnimationFrame(fitPanel);
+  };
+  if (fade) { card.classList.add('hide'); setTimeout(fill, 250); } else fill();
+  $('age').textContent = T.age;
+  const pn = $('panel');
+  if (c.panel) { pn.innerHTML = panelHTML(c.panel, lang); pn.classList.add('on'); requestAnimationFrame(fitPanel); } else pn.classList.remove('on');
+}
+function setLang(l) {
+  lang = l; try { localStorage.setItem('reion-lang', l); } catch (e) {}
+  const S = UI[lang];
+  document.documentElement.lang = lang; document.title = S.doc;
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = S[el.dataset.i]; });
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('prev').setAttribute('aria-label', S.prev); $('next').setAttribute('aria-label', S.next);
+  $('play').setAttribute('aria-label', S.play); slider.setAttribute('aria-label', S.slider);
+  dots.forEach((d, i) => d.setAttribute('aria-label', (i + 1) + '. ' + CH[i][lang].title));
+  renderCard(false);
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+function setCard() {
+  const c = CH[ci];
+  renderCard(true);
+  dots.forEach((d, i) => d.classList.toggle('on', i === ci));
+  document.querySelectorAll('#legend [data-k]').forEach(el => el.classList.toggle('off', !c.legend.includes(el.dataset.k)));
+  $('gauge').classList.toggle('show', !!c.gauge);
+  $('legend').classList.toggle('gone', !c.legend.length);
+  $('dim').classList.toggle('on', !!c.dim);
+}
+function go(i) { ci = (i + CH.length) % CH.length; t = 0; manualReion = null; setCard(); }
+$('prev').onclick = () => go(ci - 1);
+$('next').onclick = () => go(ci + 1);
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '❚❚' : '▶'; };
+$('play').textContent = playing ? '❚❚' : '▶';
+slider.addEventListener('input', () => { manualReion = +slider.value; playing = false; $('play').textContent = '▶'; });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(ci + 1); if (e.key === 'ArrowLeft') go(ci - 1); });
+setLang(lang);
+setCard();
+
+// ------------------------------------------------------------ what each chapter shows (p: 0..1 within the chapter)
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BASE = { growth: 1, gas: 1, stars: 1, q: 0, fog: 0, fogD: -0.2, hot: 0, expand: 1.4, flash: 0, neb: 0, coll: 0, starN: 0, core: 0, src: 0, ionN: 0, phot: 0, clus: 1,
+  dist: 0.42, distN: 3.0, exposure: 1.0, blobs: [[0, 0, 0, 1]] };
+const bump = (p, a, b, c, d) => sstep(a, b, p) * (1 - sstep(c, d, p));
+const SHOW = [
+  p => ({ growth: 0, gas: 0, stars: 0, fog: 1, fogD: 0.30, hot: 1 - 0.62 * sstep(0, 0.9, p), expand: 0.98 + 5 * Math.exp(-4.2 * p), flash: 3.5 * Math.exp(-p * 16), dist: 0.5 }),
+  p => ({ growth: 0.02 + 0.64 * sstep(0.05, 1, p), gas: 0, stars: 0, fog: 1 - sstep(0, 0.36, p), fogD: 0.30, hot: 0.38 - 0.26 * sstep(0, 0.4, p), expand: 0.98, dist: 0.5 - 0.06 * p, exposure: 1 + 2.0 * sstep(0.1, 0.4, p) }),
+  p => ({ growth: 0.66 + 0.02 * p, gas: 0, stars: 0, fog: sstep(0, 0.2, p) * (1 - sstep(0.93, 1, p)), fogD: 0.30 + 1.25 * sstep(0.28, 0.95, p), hot: 0.12 * (1 - 0.8 * p), expand: 0.98, dist: 0.44, exposure: 3.0 - 1.4 * bump(p, 0, 0.2, 0.5, 0.9) }),
+  p => ({ growth: 0.68 + 0.32 * sstep(0, 0.9, p), gas: sstep(0.05, 0.6, p), stars: sstep(0.3, 1, p), dist: 0.44 - 0.10 * sstep(0, 1, p), exposure: 3.0 - 1.3 * sstep(0, 0.6, p) }),
+  p => { const v = bump(p, 0.02, 0.14, 0.93, 1); return { neb: sstep(0.35, 0.95, v), dist: lerp(0.34, 0.045, v), distN: 2.9 - 1.2 * sstep(0.08, 0.95, p),
+    coll: sstep(0.10, 0.55, p), starN: sstep(0.34, 0.85, p), core: sstep(0.50, 0.60, p), src: sstep(0.50, 0.62, p), ionN: p < 0.55 ? 0 : 0.05 + 1.10 * sstep(0.55, 0.95, p), phot: sstep(0.57, 0.63, p), exposure: 1.9 - 0.75 * sstep(0.45, 0.7, p) }; },
+  p => { const v = bump(p, 0.02, 0.14, 0.92, 1), m = sstep(0.16, 0.86, p); return { neb: sstep(0.35, 0.95, v), dist: lerp(0.34, 0.045, v), distN: 3.0 - 0.9 * p, coll: 0.72, starN: 1, core: 0.8, src: 1, clus: 0.8, exposure: 1.7,
+    blobs: [[0, 0, 0, 0.62], [1.05, 0.22, 0.30, 0.42], [-0.90, -0.42, 0.55, 0.34], [0.15, 0.62, -1.05, 0.28]].map((b, i) => {
+      if (!i) return b; const k = Math.pow(1 - sstep(0, 1, clamp(m * (1.25 - 0.1 * i))), 0.8) , a = 2.6 * m * (1 + 0.15 * i), c = Math.cos(a), s = Math.sin(a);
+      return [(b[0] * c - b[2] * s) * k, b[1] * k, (b[0] * s + b[2] * c) * k, b[3]]; }) }; },
+  p => ({ q: clamp((p - 0.05) / 0.88), dist: 0.34 + 0.22 * sstep(0, 0.8, p), exposure: 1.9 }),
+  p => ({ q: 0.5 + 0.5 * Math.cos(p * 2 * Math.PI), dist: 0.56, exposure: 1.9 }),
+  p => ({ q: 1, dist: 0.56 - 0.1 * p, exposure: 1.6 }),
+  p => ({ q: 1, dist: 0.46 - 0.06 * p, exposure: 1.6 }),
+];
+
+// ------------------------------------------------------------ camera (drag to orbit)
+const canvas = $('view');
+let yaw = 0.6, pitch = 0.22, vy = 0, vp = 0, drag = null, distW = 0.5;
+const shift = { x: 0, y: 0 }, ro = [0, 0, 0];
+canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!drag) return; vy = -(e.clientX - drag[0]) * 0.0045; vp = (e.clientY - drag[1]) * 0.0035;
+  yaw += vy; pitch = clamp(pitch + vp, -1.3, 1.3); drag = [e.clientX, e.clientY]; });
+for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { drag = null; });
+
+let visible = true;
+new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(app);
+
+function start(R) {
+  const fit = () => R.resize(app.clientWidth, app.clientHeight, devicePixelRatio || 1);
+  new ResizeObserver(fit).observe(app); fit();
+  const T0 = R.galaxies[0], blobs = new Float32Array(16);
+  let last = performance.now(), time = 0, lastCi = -1;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const ms = now - last; last = now; if (!visible || document.hidden) return;
+    const dt = Math.min(ms / 1000, 0.05); R.adapt(ms);
+    if (playing) { t += dt; if (t >= CH[ci].dur) go(ci + 1); }
+    time += dt;
+    const p = clamp(t / CH[ci].dur), s = { ...BASE, ...SHOW[ci](p) };
+    if (manualReion !== null && CH[ci].gauge) s.q = manualReion;
+    if (CH[ci].gauge) { const x = 1 - s.q; $('xhi').textContent = x.toFixed(2); $('xhibar').style.width = (x * 100).toFixed(1) + '%'; if (manualReion === null) slider.value = s.q; }
+    dots[ci].firstChild.style.width = p * 100 + '%';
+
+    if (!drag) { vy *= 0.94; vp *= 0.9; yaw += vy + (reduced ? 0 : dt * 0.028); pitch = clamp(pitch + vp, -1.3, 1.3); }
+    const cut = lastCi !== ci && Math.abs(ci - lastCi) !== 1; lastCi = ci;
+    distW = cut ? s.dist : lerp(distW, s.dist, 0.12);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const f = [-sy * cp, -sp, -cy * cp], r = [cy, 0, -sy], u = [-sy * sp, cp, -cy * sp];
+    for (let k = 0; k < 3; k++) ro[k] = T0[k] - f[k] * distW;
+    const aspect = app.clientWidth / app.clientHeight, ty = Math.tan(0.44) * Math.max(1, Math.pow(1.45 / aspect, 0.55));
+    // keep the subject clear of the text card
+    const cr = card.getBoundingClientRect(), ar = app.getBoundingClientRect(), wide = ar.width > 680, ch = Math.max(0, ar.bottom - cr.top);
+    const wx = wide ? Math.min((cr.right - ar.left) * 0.42, ar.width * 0.2) / ar.width * 2 : 0, wy = (wide ? 0.22 : 0.42) * ch / ar.height * 2;
+    shift.x = cut ? wx : lerp(shift.x, wx, 0.08); shift.y = cut ? wy : lerp(shift.y, wy, 0.08);
+    blobs.fill(0); s.blobs.forEach((b, i) => blobs.set(b, 4 * i));
+    R.render({ ro, f, r, u, tan: [ty * aspect, ty], shift: [shift.x, shift.y], distN: s.distN },
+      { cut, blobs, exposure: s.exposure, clus: s.clus, f: { uGrowth: s.growth, uQ: s.q, uStars: s.stars, uGas: s.gas, uFog: s.fog, uFogD: s.fogD, uHot: s.hot, uExpand: s.expand, uFlash: s.flash,
+        uNeb: s.neb, uColl: s.coll, uIonN: s.ionN, uStarN: s.starN, uCore: s.core, uSrc: s.src, uPhot: s.phot, uTime: time, uTimeN: time } });
+  }
+  requestAnimationFrame(frame);
+  window.__info = R.info;
+}
+
+const seek = (location.search.match(/seek=(\d+),([\d.]+)/) || []);
+if (seek[1]) { ci = +seek[1]; t = +seek[2] * CH[ci].dur; playing = false; $('play').textContent = '▶'; setCard(); }
+if (/clean=1/.test(location.search)) document.body.classList.add('clean');   // picture only, for recording
+const wasPlaying = playing; playing = false;
+createRenderer(canvas, './volume/', { onProgress: f => { $('loadbar').style.width = (f * 100) + '%'; }, scale: +(location.search.match(/scale=([\d.]+)/) || [])[1] || 0 })
+  .then(R => { $('load').classList.add('done'); playing = wasPlaying; start(R); })
+  .catch(e => { console.error(e); if (!/stay=1/.test(location.search)) location.replace('./index.html' + location.search); });
+</script>
+</body>
+</html>
