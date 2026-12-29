@@ -3,10 +3,10 @@
   const TXT = {
     ja: { eyebrow: 'アニメーションで紹介', title: '宇宙再電離と銀河形成', sub: 'Cosmic Reionization & Galaxy Formation',
       lead: '宇宙で最初の銀河やブラックホールが放った光は、宇宙全体の水素を電離する“相転移”を引き起こしました。この宇宙再電離がいつ・どのように進んだのかを、JWSTやすばる望遠鏡のビッグデータとシミュレーションから探っています。',
-      btn: 'アニメーションで見る', len: '約2分', cap: '電離の泡が銀河から広がる様子（模式図）', close: '✕ 閉じる', dlg: '宇宙再電離と銀河形成：アニメーション' },
+      btn: 'アニメーションで見る', len: '約2分半', cap: '電離の泡が銀河から広がる様子（模式図）', close: '✕ 閉じる', dlg: '宇宙再電離と銀河形成：アニメーション' },
     en: { eyebrow: 'Animated introduction', title: 'Cosmic Reionization & Galaxy Formation', sub: '宇宙再電離と銀河形成',
       lead: 'Light from the first galaxies and black holes triggered a cosmic “phase transition”, ionizing the hydrogen throughout the Universe. I study when and how this reionization happened, using big data from JWST, Subaru and other telescopes together with simulations.',
-      btn: 'Watch the animation', len: '~2 min', cap: 'Ionized bubbles growing around galaxies (schematic)', close: '✕ Close', dlg: 'Cosmic Reionization & Galaxy Formation: animation' },
+      btn: 'Watch the animation', len: '~2.5 min', cap: 'Ionized bubbles growing around galaxies (schematic)', close: '✕ Close', dlg: 'Cosmic Reionization & Galaxy Formation: animation' },
   };
 
   document.querySelectorAll('.ri').forEach(sec => {

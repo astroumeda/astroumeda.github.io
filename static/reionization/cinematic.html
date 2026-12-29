@@ -168,6 +168,7 @@
   .lab span { position: absolute; left: 44px; top: -36px; }
   .lab.l i { transform: rotate(212deg); } .lab.l span { left: auto; right: 44px; }
   .lab.on { opacity: 1; }
+  .embedded .lang { right: 112px; }                      /* room for the site's close button */
   @media (max-width: 900px) { .legend { top: 54px; width: calc(100% - 24px); } .legend .keys { min-height: 0; } }
   @media (max-width: 680px) {
     .legend { top: 50px; left: 50%; font-size: 11px; gap: 6px; } .legend .keys { gap: 3px 12px; }
@@ -176,6 +177,7 @@
     .card p, .card ul { grid-column: 1 / 3; grid-row: auto; font-size: 13px; line-height: 1.6; margin-top: 5px; }
     .card .fold { grid-column: 2; }
     .nav { bottom: 10px; }
+    .embedded .lang { right: 92px; } .embedded .chip { max-width: calc(100% - 222px); } .embedded .chip span { display: none; } .embedded .chip b { margin: 0; }
   }
 </style>
 </head>
@@ -560,6 +562,7 @@ function start(R) {
 
 const seek = (location.search.match(/seek=(\d+),([\d.]+)/) || []);
 if (seek[1]) { ci = +seek[1]; t = +seek[2] * CH[ci].dur; playing = false; $('play').textContent = '▶'; setCard(); }
+if (window.self !== window.top) document.body.classList.add('embedded');
 if (/clean=1/.test(location.search)) document.body.classList.add('clean');   // picture only, for recording
 const wasPlaying = playing; playing = false;
 createRenderer(canvas, './volume/', { onProgress: f => { $('loadbar').style.width = (f * 100) + '%'; }, scale: +(location.search.match(/scale=([\d.]+)/) || [])[1] || 0 })
