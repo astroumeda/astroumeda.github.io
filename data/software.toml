@@ -1,0 +1,19 @@
+# Software shown on the home page, in this order.
+# `image` is a path under static/. The first link is shown as the main button.
+
+[[software]]
+title = "Ronri: check the numbers and the argument of a paper"
+image = "img/ronri.jpg"
+image_alt = "The editor of Ronri with an example paper: the LaTeX source in the middle, and a list of the problems it found on the right"
+tags = ["Open source", "LaTeX", "Python / Rust"]
+text = """
+Ronri checks a LaTeX paper the way a compiler checks a program.
+It compares the numbers in the text with the tables and analysis scripts, and tests whether each conclusion rests on the evidence given for it.
+You can try it in the browser without installing anything. Ronri (論理) is Japanese for “logic”.
+"""
+links = [
+  { label = "Try it in your browser", url = "https://astroumeda.github.io/ronri/try/" },
+  { label = "Website", url = "https://astroumeda.github.io/ronri/" },
+  { label = "日本語", url = "https://astroumeda.github.io/ronri/ja/", lang = "ja" },
+  { label = "GitHub", url = "https://github.com/astroumeda/ronri" },
+]

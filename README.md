@@ -57,6 +57,7 @@ the site redeploys automatically. No local setup needed for small fixes.
 | News | `content/news/*.md` |
 | Notes | `content/notes/<slug>/index.md` |
 | Research topics and figures | `data/research.toml` (+ images in `static/img/`) |
+| Software | `data/software.toml` (+ images in `static/img/`) |
 | Publications | `data/papers.toml` |
 | Positions, education, talks, grants, awards | `data/cv.toml` |
 | Full CV PDF | `static/assets/pdf/CV_Umeda.pdf` |

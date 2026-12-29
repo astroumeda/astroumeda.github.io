@@ -182,6 +182,13 @@ nav .short { display: none; }
   h3 { font-size: 24px; margin-bottom: 14px; }
   p { color: var(--text-2); margin: 0; }
 }
+.section-software {
+  padding-bottom: 0;    // Publications follows on the same background
+  .overview:last-child { margin-bottom: 0; }
+  .overview img { border: 1px solid var(--line); }
+  .tags { margin-bottom: 12px; }
+  .link-row { margin-top: 20px; }
+}
 .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
 .card {
   display: flex; flex-direction: column;

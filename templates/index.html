@@ -4,6 +4,7 @@
 {%- set research = load_data(path="data/research.toml") -%}
 {%- set papers = load_data(path="data/papers.toml") -%}
 {%- set cv = load_data(path="data/cv.toml") -%}
+{%- set software = load_data(path="data/software.toml") -%}
 {%- set x = section.extra -%}
 {%- set news = get_section(path="news/_index.md") -%}
 {%- set notes = get_section(path="notes/_index.md") -%}
@@ -128,6 +129,26 @@
       </article>
       {% endfor %}
     </div>
+  </div>
+</section>
+
+<!-- ============================ Software -->
+<section id="software" class="section section-software">
+  <div class="wrap">
+    <h2 class="section-title">Software</h2>
+    {% for s in software.software %}
+    <article class="overview">
+      <a href="{{ s.links[0].url }}">{{<pic path={s.image} width={560} alt={s.image_alt} sizes="(min-width: 860px) 480px, 100vw" />}}</a>
+      <div>
+        <div class="tags">{% for tag in s.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+        <h3>{{ s.title }}</h3>
+        <p>{{ s.text }}</p>
+        <div class="link-row">
+          {% for l in s.links %}<a class="pill{% if loop.first %} pill-solid{% endif %}" href="{{ l.url }}"{% if l?.lang %} lang="{{ l.lang }}"{% endif %}>{{ l.label }}</a>{% endfor %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
   </div>
 </section>
 
