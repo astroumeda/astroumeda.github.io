@@ -15,7 +15,8 @@
   <meta property="og:url" content="{{ current_url or config.base_url }}">
   <meta property="og:image" content="{{ get_url(path='img/myface.jpg') }}">
 
-  <link rel="icon" href="{{ get_url(path='favicon.png') }}">
+  <link rel="icon" href="{{ get_url(path='favicon.png') }}" type="image/png" sizes="96x96">
+  <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="{{ get_url(path='apple-touch-icon.png') }}">
   <link rel="alternate" type="application/atom+xml" title="{{ config.title }} — News &amp; Notes" href="{{ get_url(path='atom.xml') }}">
 
