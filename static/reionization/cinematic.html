@@ -140,6 +140,37 @@
     .hint { display: none; }
     .nav { bottom: 12px; gap: 6px; }
   }
+
+  /* caption-style layout: nothing boxed over the picture */
+  .chip, .lang { background: rgba(6, 8, 18, .38); border-color: rgba(160,180,230,.16); }
+  .legend { top: 16px; left: 50%; right: auto; transform: translateX(-50%); min-width: 0; padding: 0; border: 0; background: none; backdrop-filter: none;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; text-shadow: 0 1px 4px #000, 0 0 12px rgba(0,0,0,.8); pointer-events: none; }
+  .legend .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; min-height: 30px; align-items: center; }
+  .legend > .keys > div { display: flex; align-items: center; gap: 6px; }
+  .legend .keys > .off { display: none; }
+  .gauge.show { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; white-space: nowrap; pointer-events: auto; }
+  .gauge .bar, .gauge small { display: none; }
+  .gauge input { width: 170px; margin: 0; }
+  .gauge b { display: inline-block; min-width: 2.2em; }
+  .card { left: 0; right: 0; bottom: 0; max-width: none; padding: 54px max(28px, calc(50% - 540px)) 64px; border: 0; border-radius: 0; backdrop-filter: none; pointer-events: none;
+    background: linear-gradient(transparent, rgba(4,5,11,.55) 45%, rgba(4,5,11,.82)); text-shadow: 0 1px 3px rgba(0,0,0,.9);
+    display: grid; grid-template-columns: minmax(200px, 300px) 1fr 28px; column-gap: 28px; align-items: start; }
+  .card .step, .card h2, .card .en { grid-column: 1; }
+  .card h2 { font-size: 22px; margin: 3px 0 2px; padding: 0; }
+  .card .en { margin: 0; }
+  .card p, .card ul { grid-column: 2; grid-row: 1 / 5; font-size: 14px; line-height: 1.7; align-self: center; }
+  .card .fold { position: static; grid-column: 3; grid-row: 1 / 3; pointer-events: auto; }
+  .card.folded { padding-bottom: 60px; } .card.folded h2 { font-size: 18px; }
+  .nav { bottom: 14px; }
+  @media (max-width: 900px) { .legend { top: 54px; width: calc(100% - 24px); } .legend .keys { min-height: 0; } }
+  @media (max-width: 680px) {
+    .legend { top: 50px; left: 50%; font-size: 11px; gap: 6px; } .legend .keys { gap: 3px 12px; }
+    .card { padding: 40px 14px 56px; grid-template-columns: 1fr 28px; }
+    .card h2 { font-size: 18px; } .card .en { display: none; }
+    .card p, .card ul { grid-column: 1 / 3; grid-row: auto; font-size: 13px; line-height: 1.6; margin-top: 5px; }
+    .card .fold { grid-column: 2; }
+    .nav { bottom: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -152,6 +183,7 @@
   </div>
 
   <div class="legend" id="legend">
+    <div class="keys">
     <div data-k="plasma"><i style="background:var(--plasma)"></i><span data-i="plasma"></span></div>
     <div data-k="dm"><i style="background:var(--dm)"></i><span data-i="dm"></span></div>
     <div data-k="hi"><i style="background:var(--hi)"></i><span data-i="hi"></span></div>
@@ -159,8 +191,9 @@
     <div data-k="gal"><i style="background:var(--gal);box-shadow:0 0 6px #fff"></i><span data-i="gal"></span></div>
     <div data-k="agn"><i style="background:#f0a0ff;box-shadow:0 0 6px #f0a0ff"></i><span data-i="agn"></span></div>
     <div data-k="ph"><i style="background:#fff2b0;box-shadow:0 0 6px #fff2b0"></i><span data-i="ph"></span></div>
+    </div>
     <div class="gauge" id="gauge">
-      <span data-i="xhi"></span> x<sub>HI</sub> <b id="xhi">1.00</b>
+      <span><span data-i="xhi"></span> x<sub>HI</sub></span> <b id="xhi">1.00</b>
       <div class="bar"><span id="xhibar" style="width:100%"></span></div>
       <input id="slider" type="range" min="0" max="1" step="0.001" value="0">
       <small data-i="drag"></small>
@@ -343,9 +376,10 @@ const dots = CH.map((c, i) => { const b = document.createElement('button');
   b.innerHTML = '<span></span>'; b.onclick = () => go(i); dotsEl.appendChild(b); return b; });
 let ci = 0, t = 0, playing = !/autoplay=0/.test(location.search), manualReion = null, folded = false;
 // keep the image / diagram panel above the text card, never underneath it
+const captionTop = () => (card.querySelector('.step') || card).getBoundingClientRect().top;
 function fitPanel() {
   const pn = $('panel'); if (!pn.classList.contains('on')) return;
-  const top = pn.getBoundingClientRect().top, cardTop = card.getBoundingClientRect().top;
+  const top = pn.getBoundingClientRect().top, cardTop = captionTop();
   pn.style.maxHeight = Math.max(110, cardTop - top - 14) + 'px';
 }
 addEventListener('resize', () => requestAnimationFrame(fitPanel));
@@ -429,7 +463,7 @@ const shift = { x: 0, y: 0 }, ro = [0, 0, 0];
 canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if (!drag) return; vy = -(e.clientX - drag[0]) * 0.0045; vp = (e.clientY - drag[1]) * 0.0035;
   yaw += vy; pitch = clamp(pitch + vp, -1.3, 1.3); drag = [e.clientX, e.clientY]; });
-for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { drag = null; });
+for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { drag = null; vy = clamp(vy, -0.010, 0.010); vp = clamp(vp, -0.006, 0.006); });
 
 let visible = true;
 new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(app);
@@ -457,9 +491,9 @@ function start(R) {
     const f = [-sy * cp, -sp, -cy * cp], r = [cy, 0, -sy], u = [-sy * sp, cp, -cy * sp];
     for (let k = 0; k < 3; k++) ro[k] = T0[k] - f[k] * distW;
     const aspect = app.clientWidth / app.clientHeight, ty = Math.tan(0.44) * Math.max(1, Math.pow(1.45 / aspect, 0.55));
-    // keep the subject clear of the text card
-    const cr = card.getBoundingClientRect(), ar = app.getBoundingClientRect(), wide = ar.width > 680, ch = Math.max(0, ar.bottom - cr.top);
-    const wx = wide ? Math.min((cr.right - ar.left) * 0.42, ar.width * 0.2) / ar.width * 2 : 0, wy = (wide ? 0.22 : 0.42) * ch / ar.height * 2;
+    // centre the subject in the free area between the legend and the caption
+    const ar = app.getBoundingClientRect(), below = ar.bottom - captionTop(), above = $('legend').classList.contains('gone') ? 50 : $('legend').getBoundingClientRect().bottom - ar.top;
+    const wx = 0, wy = clamp((below - above) / ar.height, 0, 0.45);
     shift.x = cut ? wx : lerp(shift.x, wx, 0.08); shift.y = cut ? wy : lerp(shift.y, wy, 0.08);
     blobs.fill(0); s.blobs.forEach((b, i) => blobs.set(b, 4 * i));
     R.render({ ro, f, r, u, tan: [ty * aspect, ty], shift: [shift.x, shift.y], distN: s.distN },
