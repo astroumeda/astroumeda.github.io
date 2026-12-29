@@ -2,14 +2,15 @@
 # `image` is a path under static/. The first link is shown as the main button.
 
 [[software]]
-title = "Ronri: check the numbers and the argument of a paper"
+title = "Ronri: a paper you can run"
 image = "img/ronri.jpg"
 image_alt = "The editor of Ronri with an example paper: the LaTeX source in the middle, and a list of the problems it found on the right"
 tags = ["Open source", "LaTeX", "Python / Rust"]
 text = """
-Ronri checks a LaTeX paper the way a compiler checks a program.
-It compares the numbers in the text with the tables and analysis scripts, and tests whether each conclusion rests on the evidence given for it.
-You can try it in the browser without installing anything. Ronri (論理) is Japanese for “logic”.
+AI can now write a convincing paragraph about anything, so good prose no longer shows that the reasoning is sound.
+With Ronri, you write down in your LaTeX paper what supports what, and run it like a program.
+It runs your analysis, compares the numbers, and shows which conclusions still stand.
+You can try the checks in the browser; running scripts needs an install. Ronri (論理) is Japanese for “logic”.
 """
 links = [
   { label = "Try it in your browser", url = "https://astroumeda.github.io/ronri/try/" },
