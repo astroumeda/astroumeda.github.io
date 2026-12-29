@@ -162,6 +162,12 @@
   .card .fold { position: static; grid-column: 3; grid-row: 1 / 3; pointer-events: auto; }
   .card.folded { padding-bottom: 60px; } .card.folded h2 { font-size: 18px; }
   .nav { bottom: 14px; }
+  .lab { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .7s; will-change: transform; font-size: 13px; line-height: 1.35; color: #fff; text-shadow: 0 0 3px #000, 0 1px 8px rgba(0,0,0,.95); white-space: nowrap; }
+  .lab::before { content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.9); }
+  .lab i { position: absolute; left: 0; bottom: 0; width: 46px; height: 1px; background: linear-gradient(90deg, #fff, rgba(255,255,255,.55)); transform-origin: 0 50%; transform: rotate(-32deg); }
+  .lab span { position: absolute; left: 44px; top: -36px; }
+  .lab.l i { transform: rotate(212deg); } .lab.l span { left: auto; right: 44px; }
+  .lab.on { opacity: 1; }
   @media (max-width: 900px) { .legend { top: 54px; width: calc(100% - 24px); } .legend .keys { min-height: 0; } }
   @media (max-width: 680px) {
     .legend { top: 50px; left: 50%; font-size: 11px; gap: 6px; } .legend .keys { gap: 3px 12px; }
@@ -177,6 +183,7 @@
 <div id="app">
   <canvas id="view"></canvas>
   <div id="load"><div><span data-i="load"></span><i><b id="loadbar"></b></i></div></div>
+  <div id="labels" aria-hidden="true"></div>
   <div class="chip"><span data-i="age"></span><b id="age">—</b></div>
   <div class="lang" role="group" aria-label="Language">
     <button data-lang="ja">日本語</button><button data-lang="en">EN</button>
@@ -223,56 +230,56 @@ const app = document.getElementById('app');
 
 // ------------------------------------------------------------ chapters
 const CH = [
-  { dur: 7, legend: ['plasma'],
+  { dur: 9, legend: ['plasma'],
     ja: { age: '約138億年前', title: '宇宙の誕生',
-      body: '<p>宇宙は超高温・高密度の状態から生まれ、<em>膨張</em>を始めました。</p>' },
+      body: '<p>宇宙は、<em>熱く、ぎっしり詰まった</em>光とガスの海でした。空間そのものが<em>膨張</em>し、宇宙は少しずつ冷えていきます。</p>' },
     en: { age: '13.8 billion years ago', title: 'Birth of the Universe',
-      body: '<p>The Universe was born in an extremely hot, dense state and began to <em>expand</em>.</p>' } },
-  { dur: 9, legend: ['plasma', 'dm'],
-    ja: { age: '誕生 〜 38万年', title: 'ダークマターが骨格をつくる',
-      body: '<p>目に見えない<em>ダークマター</em>が重力で少しずつ集まり、宇宙の「網の目」の種が育っていきます。</p>' },
-    en: { age: 'Birth – 380,000 yr', title: 'Dark matter builds the scaffolding',
-      body: '<p>Invisible <em>dark matter</em> slowly clumps together under gravity, seeding the cosmic web.</p>' } },
-  { dur: 8, legend: ['dm'],
+      body: '<p>The Universe began as a <em>hot, dense</em> sea of light and gas. Space itself <em>expands</em>, and the Universe slowly cools.</p>' } },
+  { dur: 12, legend: ['plasma'],
     ja: { age: '約38万年（z≈1100）', title: '宇宙の晴れ上がり',
-      body: '<p>宇宙が冷え、陽子と電子が結びついて<em>中性水素</em>に（宇宙の再結合）。光がまっすぐ進めるようになり、星のない「暗黒時代」へ。</p>' },
-    en: { age: '~380,000 yr (z≈1100)', title: 'Recombination',
-      body: '<p>As the Universe cools, protons and electrons combine into <em>neutral hydrogen</em>. Light can now travel freely, and the starless “Dark Ages” begin.</p>' } },
-  { dur: 9, legend: ['dm', 'hi', 'gal', 'agn'],
-    ja: { age: '約1–2億年（z≈20–30）', title: '最初の星・ブラックホール・銀河',
-      body: '<p>ガス（<em>バリオン</em>）がダークマターの塊に落ち込み、最初の星やブラックホール、銀河が輝きはじめます。</p>' },
-    en: { age: '~100–200 Myr (z≈20–30)', title: 'First stars, black holes & galaxies',
-      body: '<p>Gas (<em>baryons</em>) falls into dark-matter clumps, and the first stars, black holes and galaxies light up.</p>' } },
-  { dur: 15, legend: ['hi', 'hii', 'gal', 'agn', 'ph'],
+      body: '<p>冷えた宇宙で電子と陽子が結びつき、<em>中性の水素</em>になりました（再結合）。光の行く手をさえぎっていた電子が片づき、光が<em>まっすぐ進める</em>ようになります。このときの光は、いまも<em>宇宙マイクロ波背景放射</em>として届いています。</p>' },
+    en: { age: '380,000 years (z≈1100)', title: 'The Universe becomes transparent',
+      body: '<p>In the cooling Universe, electrons and protons join into <em>neutral hydrogen</em> (recombination). With no free electrons in the way, light can <em>travel freely</em>. We still receive it today as the <em>cosmic microwave background</em>.</p>' } },
+  { dur: 12, legend: ['dm'],
+    ja: { age: '38万年 〜 約1億年', title: 'ダークマターが骨格をつくる',
+      body: '<p>光では見えない<em>ダークマター</em>が、自分の重力で集まっていきます。わずかに濃かった場所はますます濃くなり、網の目のような<em>宇宙の骨格</em>ができます。星はまだなく、「暗黒時代」と呼ばれます。</p>' },
+    en: { age: '380,000 – 100 million years', title: 'Dark matter builds the skeleton',
+      body: '<p>Invisible <em>dark matter</em> gathers under its own gravity. Places that were slightly denser grow denser still, forming a web: the <em>skeleton of the Universe</em>. There are no stars yet, so this era is called the Dark Ages.</p>' } },
+  { dur: 11, legend: ['hi', 'gal'],
+    ja: { age: '約1–2億年（z≈20–30）', title: '最初の星が灯る',
+      body: '<p>骨格の濃い場所に、水素などの<em>ガス</em>が落ち込みます。ガスは冷えて縮み、ついに<em>最初の星</em>が輝きだします。暗黒時代の終わりです。</p>' },
+    en: { age: '100–200 million years (z≈20–30)', title: 'The first stars light up',
+      body: '<p><em>Gas</em>, mostly hydrogen, falls into the densest parts of the skeleton. It cools, shrinks, and finally the <em>first stars</em> shine. The Dark Ages are over.</p>' } },
+  { dur: 19, legend: ['hi', 'hii', 'gal', 'agn', 'ph'],
     ja: { age: '約2–4億年（z≈20–12）', title: 'ズームイン：銀河の誕生',
-      body: '<p>ダークマターの塊の中でガスが冷えて集まり、乱流的なガスの塊から<em>星</em>が生まれ、中心では<em>ブラックホール</em>も成長します。やがて星やブラックホールの降着円盤から<em>電離光子</em>が飛び出し、周りのガスを電離しはじめます。</p>' },
-    en: { age: '~200–400 Myr (z≈20–12)', title: 'Zoom in: a galaxy is born',
-      body: '<p>Inside a dark-matter clump, gas cools and gathers; <em>stars</em> form in dense, turbulent clumps and a <em>black hole</em> grows at the centre. Soon <em>ionizing photons</em> stream out of the stars and the black hole’s accretion disk, starting to ionize the surrounding gas.</p>' } },
-  { dur: 10, legend: ['dm', 'hi', 'gal'],
-    ja: { age: '〜数億年', title: '階層的構造形成',
-      body: '<p>小さな銀河が<em>合体を繰り返し</em>、大きな銀河へと育っていきます。大きなスケールの重力が、小さなスケールの天体をつくる流れです。</p>' },
-    en: { age: 'A few hundred Myr', title: 'Hierarchical structure formation',
-      body: '<p>Small galaxies <em>merge again and again</em> to build larger ones — gravity on large scales shaping objects on small scales.</p>' } },
-  { dur: 16, legend: ['hi', 'hii', 'gal', 'agn', 'ph'], gauge: true,
+      body: '<p>ひとつの銀河に近づきます。乱れたガスの塊から星が次々に生まれ、中心では<em>ブラックホール</em>が育ちます。そこから出る強い紫外線（<em>電離光子</em>）は、周りの水素を電子と陽子に引き離します。これが<em>電離</em>です。</p>' },
+    en: { age: '200–400 million years (z≈20–12)', title: 'Zoom in: a galaxy is born',
+      body: '<p>We approach a single galaxy. Stars form in turbulent clumps of gas, and a <em>black hole</em> grows at the centre. Their intense ultraviolet light (<em>ionizing photons</em>) splits the surrounding hydrogen back into electrons and protons. This is <em>ionization</em>.</p>' } },
+  { dur: 12, legend: ['hi', 'gal'],
+    ja: { age: '〜数億年', title: '小さな銀河から大きな銀河へ',
+      body: '<p>銀河どうしは重力で引き合い、<em>合体</em>しながら大きくなります。小さなものが集まって大きなものができる。これを<em>階層的構造形成</em>と呼びます。</p>' },
+    en: { age: 'A few hundred million years', title: 'From small galaxies to large',
+      body: '<p>Galaxies attract one another and grow by <em>merging</em>. Large objects are assembled from small ones, a process called <em>hierarchical structure formation</em>.</p>' } },
+  { dur: 20, legend: ['hi', 'hii', 'gal', 'ph'], gauge: true,
     ja: { age: '約2–10億年（z≈15→6）', title: '宇宙再電離',
-      body: '<p>ところが<em>逆向き</em>の影響も。銀河やブラックホールの降着円盤が放つ<em>電離光子</em>が、周りの銀河間ガスの中性水素（橙）を電離（青）していきます。電離は銀河を中心に広がってつながり、やがて宇宙全体へ — 宇宙規模の“相転移”です。</p>' },
-    en: { age: '~0.2–1 Gyr (z≈15→6)', title: 'Cosmic reionization',
-      body: '<p>But influence also flows <em>the other way</em>. <em>Ionizing photons</em> from galaxies and black-hole accretion disks ionize the surrounding intergalactic neutral hydrogen (orange → blue). Ionized regions grow outward from galaxies, merge, and finally fill the Universe — a cosmic-scale “phase transition”.</p>' } },
-  { dur: 11, legend: ['hi', 'hii', 'gal', 'agn'], gauge: true,
+      body: '<p>ここまでは、宇宙の大きな構造が銀河を育てる話でした。ここからは<em>逆</em>です。銀河の間を満たす中性水素（橙）は、紫外線をさえぎる<em>霧</em>のようなもの。銀河の光がそれを電離し、透明な<em>泡</em>（青）を広げます。泡はつながり、やがて宇宙全体が電離されます。</p>' },
+    en: { age: '0.2–1 billion years (z≈15→6)', title: 'Cosmic reionization',
+      body: '<p>So far, large structures shaped galaxies. Now it works <em>the other way round</em>. The neutral hydrogen between galaxies (orange) acts like a <em>fog</em> that blocks ultraviolet light. Light from galaxies ionizes it, opening clear <em>bubbles</em> (blue). The bubbles join up until the whole Universe is ionized.</p>' } },
+  { dur: 14, legend: ['hi', 'hii', 'gal'], gauge: true,
     ja: { age: '再電離の時代', title: 'まだ解けていない謎',
-      body: '<ul><li>再電離は<em>いつ</em>始まり、どのように終わったのか？</li><li><em>何が</em>電離を進めたのか？ 銀河？ ブラックホール？</li><li>電離領域はどう広がり、つながったのか？</li></ul>' },
-    en: { age: 'Epoch of reionization', title: 'Open questions',
-      body: '<ul><li><em>When</em> did reionization begin, and how did it end?</li><li><em>What</em> drove it — galaxies? black holes?</li><li>How did ionized regions grow and connect?</li></ul>' } },
-  { dur: 13, legend: [], dim: true, panel: 'gallery',
-    ja: { age: '観測：現在から過去へ', title: '大規模観測データ',
-      body: '<p><em>JWST</em>は赤外線で初期宇宙のかすかな銀河を、<em>すばる望遠鏡</em>のHyper Suprime-Camは狭帯域フィルターで<em>Lyα輝線銀河</em>を大量にとらえます。スペクトルのライマン・ブレイクやLyα輝線からは、その光が<em>どれだけ昔の宇宙</em>から届いたのかがわかり、Lyαが銀河間ガスの<em>中性水素に吸収</em>される度合いから、<em>再電離の進み具合</em>を探ります。</p>' },
-    en: { age: 'Observing: from today into the past', title: 'Large observational datasets',
-      body: '<p><em>JWST</em> captures faint galaxies of the early Universe in the infrared, and Subaru’s Hyper Suprime-Cam uses narrow-band filters to find large samples of <em>Lyα emitters</em>. The Lyman break and the Lyα line in their spectra tell us <em>how far back in cosmic time</em> the light was emitted, and how strongly Lyα is <em>absorbed by neutral hydrogen</em> in the intergalactic medium reveals <em>how far reionization had progressed</em>.</p>' } },
-  { dur: 14, legend: [], dim: true, panel: 'flow',
-    ja: { age: '観測 × 理論', title: 'ビッグデータ解析で迫る',
-      body: '<p>JWSTやすばる望遠鏡などが生み出す<em>ビッグデータ</em>を、<em>ベイズ推定</em>や<em>モンテカルロ計算</em>、<em>機械学習</em>などの統計解析を駆使して解析し、銀河形成・再電離の<em>シミュレーション</em>と比較。再電離が<em>いつ・どのように</em>進み、<em>何が</em>電離を担ったのかを、銀河の形成史と結びつけて解き明かそうとしています。</p>' },
-    en: { age: 'Observation × theory', title: 'Big-data analysis meets simulations',
-      body: '<p>We harness <em>big data</em> from JWST, Subaru and other telescopes, analyzing it with statistical tools such as <em>Bayesian inference</em>, <em>Monte Carlo methods</em> and <em>machine learning</em>, and compare the results with <em>simulations</em> of galaxy formation and reionization — to reveal <em>when and how</em> reionization unfolded and <em>what</em> drove it, together with the history of galaxy formation.</p>' } },
+      body: '<ul><li><em>いつ</em>始まり、どれくらいの速さで進んだのか？</li><li><em>主役</em>は、たくさんの小さな銀河か、少数の明るい銀河か、ブラックホールか？</li><li>泡は<em>どんな順番</em>で広がり、つながったのか？</li></ul>' },
+    en: { age: 'Epoch of reionization', title: 'What we still don’t know',
+      body: '<ul><li><em>When</em> did it begin, and how fast did it proceed?</li><li><em>What drove it</em>: many small galaxies, a few bright ones, or black holes?</li><li><em>In what order</em> did the bubbles grow and join?</li></ul>' } },
+  { dur: 18, legend: [], dim: true, panel: 'gallery',
+    ja: { age: '観測：現在から過去へ', title: '遠くを見て、昔を見る',
+      body: '<p>遠くの銀河ほど、昔に出た光が届きます。<em>すばる望遠鏡</em>は広い空から<em>Lyα</em>という水素の光で輝く銀河を探し、<em>JWST</em>は暗い銀河のスペクトルを測ります。Lyαは中性水素に吸収されやすいため、その弱まり方から<em>霧がどれだけ残っていたか</em>がわかります。</p>' },
+    en: { age: 'Observing: from today into the past', title: 'Looking far is looking back',
+      body: '<p>The farther a galaxy, the older the light we receive. <em>Subaru</em> searches wide areas of sky for galaxies glowing in <em>Lyα</em>, a colour emitted by hydrogen, and <em>JWST</em> takes spectra of faint ones. Neutral hydrogen readily absorbs Lyα, so its dimming tells us <em>how much fog was left</em>.</p>' } },
+  { dur: 18, legend: [], dim: true, panel: 'flow',
+    ja: { age: '観測 × 理論', title: 'ビッグデータで歴史を読み解く',
+      body: '<p>ひとつの銀河だけでは、宇宙全体の様子はわかりません。そこで多数の銀河のデータを<em>ベイズ推定・モンテカルロ計算・機械学習</em>で解析し、<em>シミュレーション</em>と比べます。こうして再電離が<em>いつ、どう進み、何が起こしたのか</em>に迫っています。</p>' },
+    en: { age: 'Observation × theory', title: 'Reading history from big data',
+      body: '<p>One galaxy cannot tell us about the whole Universe. So we analyze data on large numbers of galaxies with <em>Bayesian inference, Monte Carlo methods and machine learning</em>, and compare them with <em>simulations</em>, to find out <em>when and how reionization happened, and what caused it</em>.</p>' } },
 ];
 const GALLERY = [
   { img: 'assets/jwst.jpg', pos: 'center 45%', src: 'https://commons.wikimedia.org/wiki/File:Webb_spacecraft_artist%27s_impression_(weic2204a).jpeg',
@@ -360,12 +367,12 @@ function panelHTML(kind, lang) {
     <div class="chart">${svg}<div class="tag">${T.tag}</div></div></div>`;
 }
 const UI = {
-  ja: { age: '宇宙年齢', plasma: '高温プラズマ', dm: 'ダークマター', hi: '中性水素ガス', hii: '電離した水素',
-        gal: '銀河・星', agn: 'ブラックホール', ph: '電離光子', xhi: '中性水素の割合', drag: '← ドラッグして再電離を進める',
+  ja: { age: '宇宙年齢', plasma: '高温プラズマ', dm: 'ダークマター', hi: '中性水素（霧）', hii: '電離した水素',
+        gal: '銀河・星', agn: 'ブラックホール', ph: '電離光子', xhi: '残っている中性水素の割合', drag: '← ドラッグして再電離を進める',
         load: '宇宙を読み込んでいます…', rotate: 'ドラッグで回転 · 数値計算にもとづく模式的な映像', fold: '説明をたたむ', unfold: '説明を開く', prev: '前へ', next: '次へ', play: '再生/一時停止', slider: '再電離の進み具合',
         doc: '宇宙再電離と銀河形成' },
-  en: { age: 'Cosmic age', plasma: 'Hot plasma', dm: 'Dark matter', hi: 'Neutral hydrogen', hii: 'Ionized hydrogen',
-        gal: 'Galaxies / stars', agn: 'Black holes', ph: 'Ionizing photons', xhi: 'Neutral fraction', drag: '← Drag to advance reionization',
+  en: { age: 'Cosmic age', plasma: 'Hot plasma', dm: 'Dark matter', hi: 'Neutral hydrogen (fog)', hii: 'Ionized hydrogen',
+        gal: 'Galaxies / stars', agn: 'Black holes', ph: 'Ionizing photons', xhi: 'Neutral hydrogen left', drag: '← Drag to advance reionization',
         load: 'Loading the Universe…', rotate: 'Drag to rotate · schematic, based on a small simulation', fold: 'Collapse text', unfold: 'Expand text', prev: 'Previous', next: 'Next', play: 'Play / pause', slider: 'Reionization progress',
         doc: 'Cosmic Reionization & Galaxy Formation' },
 };
@@ -441,12 +448,12 @@ const BASE = { growth: 1, gas: 1, stars: 1, q: 0, fog: 0, fogD: -0.2, hot: 0, ex
 const bump = (p, a, b, c, d) => sstep(a, b, p) * (1 - sstep(c, d, p));
 const SHOW = [
   p => ({ growth: 0, gas: 0, stars: 0, fog: 1, fogD: 0.30, hot: 1 - 0.62 * sstep(0, 0.9, p), expand: 0.98 + 5 * Math.exp(-4.2 * p), flash: 3.5 * Math.exp(-p * 16), dist: 0.5 }),
-  p => ({ growth: 0.02 + 0.64 * sstep(0.05, 1, p), gas: 0, stars: 0, fog: 1 - sstep(0, 0.36, p), fogD: 0.30, hot: 0.38 - 0.26 * sstep(0, 0.4, p), expand: 0.98, dist: 0.5 - 0.06 * p, exposure: 1 + 2.0 * sstep(0.1, 0.4, p) }),
-  p => ({ growth: 0.66 + 0.02 * p, gas: 0, stars: 0, fog: sstep(0, 0.2, p) * (1 - sstep(0.93, 1, p)), fogD: 0.30 + 1.25 * sstep(0.28, 0.95, p), hot: 0.12 * (1 - 0.8 * p), expand: 0.98, dist: 0.44, exposure: 3.0 - 1.4 * bump(p, 0, 0.2, 0.5, 0.9) }),
-  p => ({ growth: 0.68 + 0.32 * sstep(0, 0.9, p), gas: sstep(0.05, 0.6, p), stars: sstep(0.3, 1, p), dist: 0.44 - 0.10 * sstep(0, 1, p), exposure: 3.0 - 1.3 * sstep(0, 0.6, p) }),
+  p => ({ growth: 0.10 * p, gas: 0, stars: 0, fog: 1 - sstep(0.90, 1, p), fogD: 0.30 + 1.25 * sstep(0.22, 0.92, p), hot: 0.38 - 0.36 * sstep(0, 0.6, p), expand: 1.05 - 0.07 * p, dist: 0.5, exposure: 1 + 1.6 * sstep(0.3, 1, p) }),
+  p => ({ growth: 0.10 + 0.58 * (1 - (1 - p) * (1 - p)), gas: 0, stars: 0, dist: 0.5 - 0.06 * p, exposure: 2.6 + 1.2 * p }),
+  p => ({ growth: 0.68 + 0.32 * sstep(0, 0.9, p), gas: sstep(0.05, 0.6, p), stars: sstep(0.3, 1, p), dist: 0.44 - 0.10 * sstep(0, 1, p), exposure: 3.8 - 2.1 * sstep(0, 0.6, p) }),
   p => { const v = bump(p, 0.02, 0.14, 0.93, 1); return { neb: sstep(0.35, 0.95, v), dist: lerp(0.34, 0.045, v), distN: 2.9 - 1.2 * sstep(0.08, 0.95, p),
     coll: sstep(0.10, 0.55, p), starN: sstep(0.34, 0.85, p), core: sstep(0.50, 0.60, p), src: sstep(0.50, 0.62, p), ionN: p < 0.55 ? 0 : 0.05 + 1.10 * sstep(0.55, 0.95, p), phot: sstep(0.57, 0.63, p), exposure: 1.9 - 0.75 * sstep(0.45, 0.7, p) }; },
-  p => { const v = bump(p, 0.02, 0.14, 0.92, 1), m = sstep(0.16, 0.86, p); return { neb: sstep(0.35, 0.95, v), dist: lerp(0.34, 0.045, v), distN: 3.0 - 0.9 * p, coll: 0.72, starN: 1, core: 0.8, src: 1, clus: 0.8, exposure: 1.7,
+  p => { const v = bump(p, 0.02, 0.14, 0.92, 1), m = sstep(0.16, 0.86, p); return { neb: sstep(0.35, 0.95, v), dist: lerp(0.34, 0.045, v), distN: 3.0 - 0.9 * p, coll: 0.72, starN: 1, core: 0.8, src: 1, clus: 1, exposure: 2.3,
     blobs: [[0, 0, 0, 0.62], [1.05, 0.22, 0.30, 0.42], [-0.90, -0.42, 0.55, 0.34], [0.15, 0.62, -1.05, 0.28]].map((b, i) => {
       if (!i) return b; const k = Math.pow(1 - sstep(0, 1, clamp(m * (1.25 - 0.1 * i))), 0.8) , a = 2.6 * m * (1 + 0.15 * i), c = Math.cos(a), s = Math.sin(a);
       return [(b[0] * c - b[2] * s) * k, b[1] * k, (b[0] * s + b[2] * c) * k, b[3]]; }) }; },
@@ -455,6 +462,45 @@ const SHOW = [
   p => ({ q: 1, dist: 0.56 - 0.1 * p, exposure: 1.6 }),
   p => ({ q: 1, dist: 0.46 - 0.06 * p, exposure: 1.6 }),
 ];
+
+// ------------------------------------------------------------ labels that point at things in the scene
+const LAB = {
+  halo: ['ダークマターの塊（ハロー）', 'Clump of dark matter (halo)'], void: ['ほとんど何もない空洞（ボイド）', 'Nearly empty region (void)'],
+  star: ['生まれたばかりの銀河', 'A newborn galaxy'], core: ['若い星とブラックホール', 'Young stars and a black hole'], clus: ['生まれたばかりの星団', 'A newborn star cluster'],
+  g1: ['近づいてくる銀河', 'An approaching galaxy'], front: ['電離の最前線', 'Edge of the ionized bubble'], fog: ['中性水素の霧', 'Fog of neutral hydrogen'], src: ['電離光子を出す銀河', 'Galaxies emitting ionizing photons'] };
+const labEl = {};
+for (const k in LAB) { const e = document.createElement('div'); e.className = 'lab'; e.innerHTML = '<i></i><span></span>'; $('labels').appendChild(e); labEl[k] = { e, x: 0, y: 0, seen: false }; }
+let fogDir = null;
+function placeLabels(R, cam, s, p, voidPt, time) {
+  const W = app.clientWidth, H = app.clientHeight, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], want = {};
+  const scr = rel => { const z = dot(rel, cam.f); return z < 0.02 ? null : [(dot(rel, cam.r) / (z * cam.tan[0]) + cam.shift[0]) * 0.5 * W + W / 2, H / 2 - (dot(rel, cam.u) / (z * cam.tan[1]) + cam.shift[1]) * 0.5 * H]; };
+  const web = x => scr(x.map((v, k) => v - cam.ro[k])), neb = x => scr(x.map((v, k) => v + cam.f[k] * cam.distN)), T0 = R.galaxies[0];
+  if (ci === 2 && p > 0.45 && p < 0.97) { want.halo = web(T0); want.void = web(voidPt); }
+  if (ci === 3 && p > 0.62 && p < 0.97) want.star = web(T0);
+  if (ci === 4 && s.neb > 0.95) { if (p > 0.40 && p < 0.555) want.clus = neb(R.clusters[R.first].p); if (p > 0.56) want.core = neb([0, 0, 0]); }
+  if (ci === 5 && s.neb > 0.95 && p < 0.55) {            // the companion that is farthest from the centre on screen
+    const c = neb([0, 0, 0]); want.g1 = s.blobs.slice(1).map(neb).filter(Boolean).sort((a, b) => Math.hypot(b[0] - c[0], b[1] - c[1]) - Math.hypot(a[0] - c[0], a[1] - c[1]))[0]; }
+  if (ci === 6 && s.q > 0.08 && s.q < 0.72) {              // walk outwards from the brightest galaxy until the gas is still neutral
+    want.src = web(T0);
+    const walk = (a, b) => { let x = T0; for (let d = 0.02; d < 0.30; d += 0.004) { x = T0.slice(0, 3).map((v, k) => v + (cam.r[k] * a + cam.u[k] * b) * d);
+      if (R.ionizedAt(x) > s.q) return { d, x }; } return null; };
+    const w = walk(0.94, -0.34); if (w) { want.front = web(w.x);
+      if (!fogDir || time - fogDir.t > 6) {                 // a direction where gas is neutral along the line of sight too
+        let best = null; for (let a = 2.2; a < 4.3; a += 0.15) { const c = Math.cos(a), sn = Math.sin(a) * 0.55, o = walk(c, sn); if (!o) continue;
+          for (let e = 0.02; e < 0.13; e += 0.02) { const at = web(T0.slice(0, 3).map((v, k) => v + (cam.r[k] * c + cam.u[k] * sn) * (o.d + e)));
+            if (!at || at[0] < (W < 680 ? 160 : 230) || at[1] < 120 || at[1] > H - 250) continue; let m = 9; for (const z of [-0.10, -0.06, -0.03, 0, 0.03]) m = Math.min(m, R.ionizedAt(T0.slice(0, 3).map((v, k) => v + (cam.r[k] * c + cam.u[k] * sn) * (o.d + e) + cam.f[k] * z)));
+            if (!best || m > best.m) best = { m, c, sn, d: o.d + e }; } }
+        fogDir = { ...best, t: time }; }
+      if (fogDir.d) { const y = T0.slice(0, 3).map((v, k) => v + (cam.r[k] * fogDir.c + cam.u[k] * fogDir.sn) * fogDir.d); if (R.ionizedAt(y) > s.q + 0.02) want.fog = web(y); else fogDir = null; } }
+  }
+  const top = 90, bot = captionTop() - app.getBoundingClientRect().top - 6;
+  for (const k in labEl) { const L = labEl[k], w = want[k], left = k === 'fog' || k === 'void' || (w && w[0] > W * 0.62), room = W < 680 ? 150 : 190;
+    const ok = w && w[1] > top && w[1] < bot && (left ? w[0] > room : w[0] < W - room) && w[0] > 0 && w[0] < W;
+    if (ok) { const a = L.seen ? 0.14 : 1; L.x += (w[0] - L.x) * a; L.y += (w[1] - L.y) * a; L.seen = true;
+      L.e.classList.toggle('l', left); L.e.style.transform = `translate(${L.x.toFixed(1)}px,${L.y.toFixed(1)}px)`; const tx = LAB[k][lang === 'ja' ? 0 : 1], sp = L.e.lastChild; if (sp.textContent !== tx) sp.textContent = tx; }
+    else if (L.seen && !w) L.seen = false;
+    L.e.classList.toggle('on', !!ok); }
+}
 
 // ------------------------------------------------------------ camera (drag to orbit)
 const canvas = $('view');
@@ -472,6 +518,12 @@ function start(R) {
   const fit = () => R.resize(app.clientWidth, app.clientHeight, devicePixelRatio || 1);
   new ResizeObserver(fit).observe(app); fit();
   const T0 = R.galaxies[0], blobs = new Float32Array(16);
+  // emptiest spot near the brightest galaxy, and the first star cluster to light up
+  let voidPt = T0, best = 9;
+  for (let i = 0; i < 4000; i++) { const x = T0.slice(0, 3).map(v => v + (Math.random() - 0.5) * 0.34); let m = 0;
+    for (const o of [[0, 0, 0], [.025, 0, 0], [-.025, 0, 0], [0, .025, 0], [0, -.025, 0], [0, 0, .025], [0, 0, -.025]]) m += R.densityAt(x.map((v, k) => v + o[k]));
+    if (m < best) { best = m; voidPt = x; } }
+  R.first = R.clusters.reduce((a, c, i) => c.b < R.clusters[a].b ? i : a, 0);
   let last = performance.now(), time = 0, lastCi = -1;
   function frame(now) {
     requestAnimationFrame(frame);
@@ -496,7 +548,9 @@ function start(R) {
     const wx = 0, wy = clamp((below - above) / ar.height, 0, 0.45);
     shift.x = cut ? wx : lerp(shift.x, wx, 0.08); shift.y = cut ? wy : lerp(shift.y, wy, 0.08);
     blobs.fill(0); s.blobs.forEach((b, i) => blobs.set(b, 4 * i));
-    R.render({ ro, f, r, u, tan: [ty * aspect, ty], shift: [shift.x, shift.y], distN: s.distN },
+    const cam = { ro, f, r, u, tan: [ty * aspect, ty], shift: [shift.x, shift.y], distN: s.distN };
+    placeLabels(R, cam, s, p, voidPt, time);
+    R.render(cam,
       { cut, blobs, exposure: s.exposure, clus: s.clus, f: { uGrowth: s.growth, uQ: s.q, uStars: s.stars, uGas: s.gas, uFog: s.fog, uFogD: s.fogD, uHot: s.hot, uExpand: s.expand, uFlash: s.flash,
         uNeb: s.neb, uColl: s.coll, uIonN: s.ionN, uStarN: s.starN, uCore: s.core, uSrc: s.src, uPhot: s.phot, uTime: time, uTimeN: time } });
   }

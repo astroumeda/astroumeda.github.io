@@ -22,7 +22,7 @@ const NEB = `
 uniform sampler3D uNoise;
 uniform vec4 uBlob[4];            // xyz centre, w mass
 uniform float uColl, uIonN, uTimeN;
-float cloud(vec3 p) {
+float cloudD(vec3 p, bool fine) {
   float s = 0.0, e = 0.0;
   float R = mix(1.30, 0.80, uColl);
   for (int i = 0; i < 4; i++) { if (uBlob[i].w <= 0.0) continue;
@@ -38,10 +38,12 @@ float cloud(vec3 p) {
   float n2 = texture(uNoise, q * 2.3 - vec3(uTimeN * 0.006, 0.0, 0.0)).r;
   float ridge = 1.0 - abs(2.0 * n1.g - 1.0);
   float f = 0.52 * n1.r + 0.33 * ridge * ridge + 0.26 * (n2 - 0.5) + 0.16 * n0.r;
+  if (fine) { vec4 n3 = texture(uNoise, q * 6.7 + n1.gba * 0.35); f += 0.17 * (0.5 - abs(2.0 * n3.g - 1.0)) + 0.07 * (n3.r - 0.5); }
   float edge = mix(0.30, 0.44, uColl);
-  float d = smoothstep(edge, edge + 0.42, f * (0.42 + 0.85 * sqrt(min(e, 1.4))));
+  float d = smoothstep(edge, edge + 0.42, f * (0.42 + 0.85 * sqrt(min(e, 1.0))));
   return d * d * s * mix(1.6, 9.0, uColl);
 }
+float cloud(vec3 p) { return cloudD(p, false); }
 // ionized out to where the sources can keep up: the front lags behind dense gas
 float ionizedN(float r, float tau) { return smoothstep(0.10, -0.10, r + 0.17 * tau - uIonN); }
 `;
@@ -65,14 +67,14 @@ vec3 marchWeb(vec3 ro, vec3 rd, float jit, float bright, inout float depth, inou
     float tt = t + ds * jit; t += ds;
     vec3 p = ro + rd * tt;
     vec3 em = vec3(0.0); float sig = 0.0;
-    float fade = exp(-1.1 * tt) * smoothstep(1.45, 0.9, tt) * smoothstep(0.01, 0.09, tt);
+    float fade = exp(-1.1 * tt) * smoothstep(1.45, 0.9, tt) * smoothstep(0.03, 0.17, tt);
     if (fade > 0.003) {
       vec4 nz = texture(uNoise, p * 5.0);
       vec3 pp = p + (nz.gba - 0.5) * 0.010;           // sub-grid wisps
       float v = dot(texture(uDens, pp), w);
       if (v > 0.33) v += (texture(uNoise, p * 17.0).r - 0.5) * 0.16 * smoothstep(0.33, 0.6, v);
       float rho = exp2((v * 3.5 - 1.3) * 3.321928);
-      float rc = rho / (1.0 + rho / 60.0);
+      float rc = rho / (1.0 + rho / 38.0);
       vec2 b = texture(uIon, pp).rg;
       float L = pow(b.g, 3.3333) * uStars;
       float wi = 0.014;
@@ -122,22 +124,22 @@ vec4 marchNeb(vec3 ro, vec3 rd, float jit, inout float depth, inout float dw) {
   for (int i = 0; i < N; i++) {
     float t = t0 + (float(i) + jit) * ds;
     vec3 p = ro + rd * t;
-    float d = cloud(p);
+    float d = cloudD(p, true);
     if (d < 0.002) continue;
     vec3 toL = uBlob[0].xyz - p; float r = length(toL); toL /= r;
     float tau = 0.0;                                  // gas column towards the central source
-    float k = r / 5.0;
-    if (uSrc > 0.0) for (int j = 0; j < 5; j++) tau += cloud(p + toL * k * (float(j) + 0.35 + 0.3 * jit)) * k;
+    float k = r / 4.0;
+    if (uSrc > 0.0) for (int j = 0; j < 4; j++) tau += cloud(p + toL * k * (float(j) + 0.35 + 0.3 * jit)) * k;
     float ion = uIonN > 0.0 ? ionizedN(r, tau) : 0.0;
     float rim = ion * (1.0 - ion) * 4.0;
     float mu = dot(rd, toL); float hg = 0.35 + 0.65 * pow(max(mu, 0.0), 3.0) * 1.8;   // forward scattering
-    float key = exp(-1.1 * cloud(p + vec3(0.09, 0.16, 0.07)) - 0.7 * cloud(p + vec3(0.22, 0.40, 0.17)));   // faint outside light gives the cloud form
+    float key = exp(-1.7 * cloud(p + vec3(0.13, 0.24, 0.10)));   // faint outside light gives the cloud form
     float att = exp(-tau * 1.5) / (0.09 + r * r) * uSrc * 0.55;
     vec3 amber = mix(vec3(0.62, 0.15, 0.035), vec3(1.0, 0.46, 0.15), smoothstep(0.0, 3.0, d));
-    vec3 em = amber * d * (0.012 + 0.125 * key + 0.62 * att * hg);
+    vec3 em = amber * d * (0.008 + 0.15 * key * key + 0.62 * att * hg);
     for (int j = 0; j < 7; j++) { if (uClus[j].w <= 0.0) continue; vec3 e = uClus[j].xyz - p; float e2 = dot(e, e);
       em += mix(amber, vec3(0.75, 0.82, 1.0), 0.18) * d * uClus[j].w * 0.020 / (0.006 + e2) * exp(-d * 0.35 * sqrt(e2) * 3.0); }
-    vec3 hii = mix(vec3(0.06, 0.28, 0.85), vec3(0.50, 0.80, 1.0), smoothstep(0.3, 5.0, d)) * d * (0.10 + 0.26 * att);
+    vec3 hii = mix(vec3(0.06, 0.28, 0.85), vec3(0.50, 0.80, 1.0), smoothstep(0.3, 5.0, d)) * d * (0.11 + 0.17 * att);
     em = mix(em, hii, ion) + vec3(1.0, 0.52, 0.20) * rim * d * 0.40;
     float sig = d * mix(3.6, 0.55, ion);
     float a = 1.0 - exp(-sig * ds);
@@ -205,23 +207,31 @@ const VS_GAL = HEAD + CAM + NEB + `
 layout(location = 0) in vec4 aPos;     // xyz, mass        (nebula: xyz offset, birth time)
 layout(location = 1) in vec4 aAux;     // rank, spikes, seed, blob index (-1 = web galaxy)
 uniform vec2 uRes; uniform float uStars, uStarN, uNeb, uTime, uQ, uCore;
-out vec2 vP; out vec3 vC; flat out float vS, vA;
+out vec2 vP; out vec3 vC; flat out float vS, vA; flat out vec3 vE;
 void main() {
   vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; vP = c; vS = aAux.y;
   float px = 0.0, I = 0.0; vec3 rel; vC = vec3(1.0);
-  if (aAux.w < 0.0) {
+  if ((aAux.w >= 0.0) ? (uNeb < 0.004 || uBlob[int(max(aAux.w, 0.0))].w <= 0.0) : (aAux.w > -1.5 && uNeb > 0.996)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float sd = fract(aAux.z * 91.7), an = sd * 6.2831853; vE = vec3(cos(an), sin(an), 0.0);   // orientation, axis ratio
+  if (aAux.w < -1.5) {                                   // deep field: very distant galaxies, seen through clear space only
+    rel = aPos.xyz * 4.0; vE.z = 0.22 + 0.75 * fract(aAux.z * 37.3);
+    I = uStars * mix(0.55 * smoothstep(0.5, 1.0, uQ), 1.0, uNeb);
+    px = uRes.y * (0.0032 + 0.0240 * pow(aPos.w, 9.0));
+    vC = mix(mix(vec3(0.62, 0.78, 1.0), vec3(1.0, 0.93, 0.82), smoothstep(0.0, 0.5, aAux.z)), vec3(1.0, 0.50, 0.26), smoothstep(0.55, 1.0, aAux.z)) * (0.35 + 1.5 * aAux.x * aAux.x) * (0.8 + 1.4 * pow(aPos.w, 9.0));
+  } else if (aAux.w < 0.0) {
     rel = fract(aPos.xyz - uRo + 0.5) - 0.5; float d = length(rel);
-    float on = smoothstep(aAux.x * 0.8, aAux.x * 0.8 + 0.2, uStars) * mix(1.0, 0.30, uNeb);
+    float on = smoothstep(aAux.x * 0.8, aAux.x * 0.8 + 0.2, uStars) * mix(1.0, 0.0, uNeb);
     float m = pow(aPos.w, 0.42);
     I = on * exp(-1.5 * d) * smoothstep(0.5, 0.40, d) * smoothstep(mix(0.03, 0.12, uNeb), mix(0.10, 0.20, uNeb), d);
     px = uRes.y * (0.0022 + 0.0062 * m) * (0.35 / (d + 0.10)) * (aAux.y > 0.0 ? 8.0 : 2.4);
+    if (aAux.y <= 0.0) { vE.z = 0.30 + 0.6 * fract(aAux.z * 37.3); px *= 1.7; }
     vC = mix(vec3(1.0, 0.80, 0.60), vec3(0.72, 0.84, 1.0), aAux.z) * (1.5 + 24.0 * m * m);
     if (aAux.x < 0.012) vC *= vec3(1.0, 0.86, 1.12);
   } else {
     int b = int(aAux.w); vec3 q = uBlob[b].xyz + aPos.xyz * pow(max(uBlob[b].w, 0.001), 0.4);
     rel = q + uF * uDistN;
     float L = length(rel), tau = 0.0; vec3 v = rel / L;       // dust in front of the star
-    for (int i = 0; i < 9; i++) tau += cloud(q - v * (float(i) + 0.5) * 0.16) * 0.16;
+    for (int i = 0; i < 6; i++) tau += cloud(q - v * (float(i) + 0.5) * 0.24) * 0.24;
     bool core = aAux.y > 0.0;
     I = uNeb * (core ? uCore * step(0.001, uBlob[b].w) : smoothstep(aPos.w, aPos.w + 0.05, uStarN) * step(0.001, uBlob[b].w))
         * exp(-tau * (core ? 0.75 : 1.7));
@@ -233,7 +243,7 @@ void main() {
   if (h.w <= 0.001 || I < 0.002) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   gl_Position.xy += c * px / uRes * h.w;
 }`;
-const FS_GAL = HEAD + `in vec2 vP; in vec3 vC; flat in float vS, vA; out vec4 o;
+const FS_GAL = HEAD + `in vec2 vP; in vec3 vC; flat in float vS, vA; flat in vec3 vE; out vec4 o;
 void main() {
   float r2 = dot(vP, vP); if (r2 > 1.0) discard;
   float r = sqrt(r2), a;
@@ -242,6 +252,9 @@ void main() {
     for (int k = 0; k < 4; k++) { float th = k < 3 ? 0.5236 + 1.0472 * float(k) : 0.0; vec2 u = vec2(cos(th), sin(th));
       float al = abs(dot(vP, u)), ac = abs(dot(vP, vec2(-u.y, u.x)));
       a += (k < 3 ? 0.34 : 0.10) * vS * exp(-ac * 60.0) * exp(-al * 5.0) * (1.0 - r); }
+  } else if (vE.z > 0.0) {                               // inclined disc with a bright bulge
+    vec2 q = vec2(dot(vP, vE.xy), dot(vP, vec2(-vE.y, vE.x)) / vE.z); float e = length(q);
+    if (e > 1.0) discard; a = (0.75 * exp(-e * 4.2) + 1.6 * exp(-dot(vP, vP) * 90.0)) * (1.0 - e);
   } else a = exp(-r2 * 9.0) * (1.0 - r2);
   o = vec4(vC * a * vA, 1.0);
 }`;
@@ -301,7 +314,11 @@ vec3 film(vec3 x){                                      // ACES fit (Hill), keep
   const mat3 B = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
   x = A * x; x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081); return clamp(B * x, 0.0, 1.0); }
 void main(){ vec2 uv = gl_FragCoord.xy / uRes, c = uv - 0.5;
-  vec3 x = texture(uTex, uv).rgb + texture(uBloom, uv).rgb * 0.16;
+  vec2 px = 1.0 / uRes; vec3 x = texture(uTex, uv).rgb;
+  vec3 a = texture(uTex, uv + vec2(px.x, 0.0)).rgb, b = texture(uTex, uv - vec2(px.x, 0.0)).rgb, d = texture(uTex, uv + vec2(0.0, px.y)).rgb, e = texture(uTex, uv - vec2(0.0, px.y)).rgb;
+  vec3 lo = min(min(a, b), min(d, e)), hi = max(max(a, b), max(d, e));
+  x = clamp(x + (x - 0.25 * (a + b + d + e)) * 0.9, min(lo, x) * 0.9, max(hi, x) * 1.1);   // local-contrast sharpening
+  x += texture(uBloom, uv).rgb * 0.15;
   x = max(x - 0.006, 0.0); x *= uExp * (1.0 - 0.95 * dot(c, c));
   x = pow(film(x), vec3(1.0 / 2.2));
   x += (hash(gl_FragCoord.xy + fract(uFrame * 0.137) * 977.0) - 0.5) * 0.022;
@@ -363,7 +380,11 @@ export async function createRenderer(canvas, base, { onProgress = () => {}, scal
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage3D(gl.TEXTURE_3D, 0, ifmt, size, size, size, 0, fmt, gl.UNSIGNED_BYTE, data);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.REPEAT); };
-  tex3(0, gl.RGBA8, gl.RGBA, cube(dens, 4), interleave(dens, 4)); tex3(1, gl.RG8, gl.RG, cube(ion, 2), interleave(ion, 2)); tex3(2, gl.RGBA8, gl.RGBA, 64, makeNoise(64, 90210));
+  const dN = cube(dens, 4), iN = cube(ion, 2), D = interleave(dens, 4), B = interleave(ion, 2);
+  tex3(0, gl.RGBA8, gl.RGBA, dN, D); tex3(1, gl.RG8, gl.RG, iN, B);
+  const wrap = (v, m) => ((Math.floor(v * m) % m) + m) % m;
+  const at = (a, m, ch, k, x) => a[((wrap(x[2], m) * m + wrap(x[1], m)) * m + wrap(x[0], m)) * ch + k] / 255;
+  const ionizedAt = x => at(B, iN, 2, 0, x), densityAt = x => at(D, dN, 4, 3, x); tex3(2, gl.RGBA8, gl.RGBA, 64, makeNoise(64, 90210));
 
   // instances
   let sd = 77; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -371,6 +392,7 @@ export async function createRenderer(canvas, base, { onProgress = () => {}, scal
   const dir = () => { const z = 2 * rnd() - 1, a = 6.2831853 * rnd(), q = Math.sqrt(1 - z * z); return [q * Math.cos(a), q * Math.sin(a), z]; };
   const g0 = [], g1 = [];
   GAL.forEach((g, i) => { g0.push(g[0], g[1], g[2], g[3]); g1.push(i / GAL.length, i < 12 ? 1 : 0, rnd(), -1); });
+  for (let i = 0; i < (mobile ? 1400 : 4200); i++) { const d = dir(); g0.push(...d, rnd()); g1.push(rnd(), 0, rnd(), -2); }
   const clus = Array.from({ length: 7 }, () => { const d = dir(), r = 0.16 + 0.36 * rnd(); return { p: [d[0] * r, d[1] * r * 0.6, d[2] * r], b: 0.05 + 0.75 * rnd(), s: 0.035 + 0.05 * rnd() }; });
   for (let b = 0; b < 4; b++) for (let i = 0; i < (b ? 900 : 2400); i++) {
     const c = rnd() < 0.72 ? clus[rnd() * 7 | 0] : null, r = 0.42 * Math.sqrt(-Math.log(1 - rnd() * 0.95));
@@ -443,7 +465,7 @@ export async function createRenderer(canvas, base, { onProgress = () => {}, scal
     else if (ema > 40) { nv = vs * 0.85; wait = 8; }
     before = 0;
     if (nv === vs && wait-- <= 0 && ema < 36) { nv = vs * 1.15; before = ema; }
-    nv = Math.max(mobile ? 0.26 : 0.30, Math.min(mobile ? 0.55 : 0.75, nv));
+    nv = Math.max(mobile ? 0.26 : 0.30, Math.min(mobile ? 0.55 : 1.0, nv));
     if (Math.abs(nv - vs) > 0.01) { vs = nv; allocVol(); } else before = 0; }
-  return { gl, render, resize, adapt, galaxies: GAL, info: () => ({ W, H, vs: +vs.toFixed(2), ms: +ema.toFixed(1) }) };
+  return { gl, render, resize, adapt, galaxies: GAL, clusters: clus, ionizedAt, densityAt, info: () => ({ W, H, vs: +vs.toFixed(2), ms: +ema.toFixed(1) }) };
 }
