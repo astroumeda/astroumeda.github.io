@@ -14,6 +14,7 @@ You can try the checks in the browser; running scripts needs an install. Ronri (
 """
 links = [
   { label = "Try it in your browser", url = "https://astroumeda.github.io/ronri/try/" },
+  { label = "Watch the film (1 min)", url = "https://astroumeda.github.io/ronri/#film" },
   { label = "Website", url = "https://astroumeda.github.io/ronri/" },
   { label = "日本語", url = "https://astroumeda.github.io/ronri/ja/", lang = "ja" },
   { label = "GitHub", url = "https://github.com/astroumeda/ronri" },
