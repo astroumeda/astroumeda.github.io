@@ -476,13 +476,13 @@ kbd {
   .ri-btn svg { width: 22px; height: 22px; }
   .ri-btn small { font-weight: 400; color: var(--ri-sub); font-size: 12px; }
   .ri-stage { position: relative; min-height: 300px; cursor: pointer; border: 0; padding: 0; background: #04050b; display: block; width: 100%; }
-  .ri-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .ri-play { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%;
+  .ri-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ri-play { position: absolute; right: 14px; bottom: 14px; width: 48px; height: 48px; border-radius: 50%;
     background: rgba(8,10,24,.55); border: 1px solid rgba(255,255,255,.35); backdrop-filter: blur(4px);
     display: grid; place-items: center; transition: transform .25s, background .25s; pointer-events: none; }
   .ri-stage:hover .ri-play { transform: scale(1.08); background: rgba(127,208,255,.25); }
-  .ri-play svg { width: 26px; height: 26px; margin-left: 4px; fill: #fff; }
-  .ri-cap { position: absolute; left: 14px; bottom: 12px; font-size: 11.5px; color: var(--ri-sub); pointer-events: none; }
+  .ri-play svg { width: 19px; height: 19px; margin-left: 3px; fill: #fff; }
+  .ri-cap { position: absolute; left: 14px; right: 76px; bottom: 14px; text-align: left; text-shadow: 0 1px 4px #000; font-size: 11.5px; color: var(--ri-sub); pointer-events: none; }
   @media (max-width: 760px) {
     .ri { grid-template-columns: 1fr; }
     .ri-stage { order: -1; min-height: 0; aspect-ratio: 16 / 9; }

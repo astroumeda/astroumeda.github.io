@@ -98,7 +98,7 @@
         </button>
       </div>
       <button class="ri-stage" type="button" data-ri-open data-ri-label="btn">
-        <canvas aria-hidden="true"></canvas>
+        <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" poster="{{ get_url(path='reionization/teaser.jpg', cachebust=true) }}" src="{{ get_url(path='reionization/teaser.mp4', cachebust=true) }}"></video>
         <span class="ri-play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span>
         <span class="ri-cap" data-ri="cap"></span>
       </button>
